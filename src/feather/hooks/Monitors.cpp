@@ -75,7 +75,7 @@ void HandleNewOutput(wl_listener* listener, void* data) {
     monitor->m_requestState.Init(&output->events.request_state, monitor, HandleOutputRequestState);
     monitor->m_destroy.Init(&output->events.destroy, monitor, HandleOutputDestroy);
 
-    wl_list_insert(&g_Feather->m_outputs, &monitor->m_link);
+    g_Feather->m_outputs.insert(g_Feather->m_outputs.begin(), monitor);
 
     wlr_output_layout_output* lOutput     = wlr_output_layout_add_auto(g_Feather->m_outputLayout, output);
     wlr_scene_output*         sceneOutput = wlr_scene_output_create(g_Feather->m_scene, output);

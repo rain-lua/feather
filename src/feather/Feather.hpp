@@ -8,7 +8,6 @@
 #include "./layout/LayoutManager.hpp"
 
 struct Monitor {
-    wl_list     m_link;
     wlr_output* m_output;
 
     Listener    m_frame;
@@ -17,7 +16,6 @@ struct Monitor {
 };
 
 struct Keyboard {
-    wl_list       m_link;
     wlr_keyboard* m_keyboard;
 
     Listener      m_modifiers;
@@ -29,7 +27,6 @@ struct Pointer {
     wlr_input_device* m_device;
 
     Listener          m_destroy;
-    wl_list           m_link;
 };
 
 enum CursorMode {
@@ -39,8 +36,6 @@ enum CursorMode {
 };
 
 struct Window {
-    wl_list           m_link;
-
     wlr_xdg_toplevel* m_xdgToplevel;
     wlr_scene_tree*   m_sceneTree;
 
@@ -66,6 +61,8 @@ class Feather {
     void                           Cleanup();
 
     void                           CreateXWayland();
+    void                           DestroyXWayland();
+    void                           SetXWaylandEnv();
 
     wl_display*                    m_display;
     wl_event_loop*                 m_eventLoop;
@@ -110,10 +107,10 @@ class Feather {
 
     CursorMode                     m_cursorMode;
 
-    wl_list                        m_outputs;
-    wl_list                        m_windows;
-    wl_list                        m_pointers;
-    wl_list                        m_keyboards;
+    std::vector<Monitor*>          m_outputs;
+    std::vector<Window*>           m_windows;
+    std::vector<Pointer*>          m_pointers;
+    std::vector<Keyboard*>         m_keyboards;
 
     WLLISTENER(m_newOutput);
     WLLISTENER(m_newWindow);
