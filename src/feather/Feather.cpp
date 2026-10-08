@@ -85,22 +85,19 @@ bool Feather::Initialize() {
     m_InputHandler  = std::make_unique<InputHandler>();
     m_LayoutManager = std::make_unique<LayoutManager>();
 
-    wl_list_init(&m_outputs);
-    wl_list_init(&m_windows);
-    wl_list_init(&m_pointers);
-    wl_list_init(&m_keyboards);
-
-    m_cursorMode = CURSOR_PASSTHROUGH;
+    m_cursorMode    = CURSOR_PASSTHROUGH;
 
     AddSignal(&m_backend->events.new_output, &m_newOutput, HandleNewOutput);
+
     AddSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, HandleNewWindow);
-    AddSignal(&m_backend->events.new_input, &m_newInput, HandleNewInput);
 
     AddSignal(&m_cursor->events.motion, &m_cursorMotion, HandleCursorMotion);
     AddSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, HandleCursorMotionAbsolute);
     AddSignal(&m_cursor->events.button, &m_cursorButton, HandleCursorButton);
     AddSignal(&m_cursor->events.axis, &m_cursorAxis, HandleCursorAxis);
     AddSignal(&m_cursor->events.frame, &m_cursorFrame, HandleCursorFrame);
+
+    AddSignal(&m_backend->events.new_input, &m_newInput, HandleNewInput);
 
     AddSignal(&m_seat->events.request_set_cursor, &m_requestCursor, SeatRequestCursor);
     AddSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, SeatPointerFocusChange);
@@ -119,9 +116,7 @@ bool Feather::Initialize() {
     setenv("XDG_CURRENT_DESKTOP", "feather", 1);
     setenv("WAYLAND_DISPLAY", socket, 1);
 
-    if (m_xwayland) {
-        setenv("DISPLAY", m_xwayland->display_name, 1);
-    }
+    SetXWaylandEnv();
 
     if (!wlr_backend_start(m_backend)) {
         Logger::Log(LogLevel::CRITICAL, "Failed to start backend!");
@@ -163,32 +158,32 @@ void Feather::Cleanup() {
 
     m_cleaningUp = true;
 
+    m_windows.clear();
+
     wl_display_destroy_clients(m_display);
 
-    wl_list_remove(&m_requestCursor.link);
-    wl_list_remove(&m_pointerFocusChange.link);
-    wl_list_remove(&m_requestSetSelection.link);
+    RemoveWLList(&m_newWindow.link);
 
-    wl_list_remove(&m_cursorMotion.link);
-    wl_list_remove(&m_cursorMotionAbsolute.link);
-    wl_list_remove(&m_cursorButton.link);
-    wl_list_remove(&m_cursorAxis.link);
-    wl_list_remove(&m_cursorFrame.link);
+    RemoveWLList(&m_cursorMotion.link);
+    RemoveWLList(&m_cursorMotionAbsolute.link);
+    RemoveWLList(&m_cursorButton.link);
+    RemoveWLList(&m_cursorAxis.link);
+    RemoveWLList(&m_cursorFrame.link);
 
-    wl_list_remove(&m_newInput.link);
-    wl_list_remove(&m_newWindow.link);
-    wl_list_remove(&m_newOutput.link);
+    RemoveWLList(&m_newInput.link);
+
+    RemoveWLList(&m_requestCursor.link);
+    RemoveWLList(&m_pointerFocusChange.link);
+    RemoveWLList(&m_requestSetSelection.link);
+
+    RemoveWLList(&m_newOutput.link);
 
     if (m_sigIntSource && m_sigTermSource) {
         wl_event_source_remove(m_sigIntSource);
         wl_event_source_remove(m_sigTermSource);
     }
 
-    if (m_xwayland) {
-        wlr_xwayland_destroy(m_xwayland);
-
-        m_xwayland = nullptr;
-    }
+    DestroyXWayland();
 
     m_LayoutManager = nullptr;
     m_InputHandler  = nullptr;
@@ -210,6 +205,24 @@ void Feather::CreateXWayland() {
 
     if (!m_xwayland) {
         Logger::Log(LogLevel::WARN, "Failed to create XWayland server!");
+    }
+#endif
+}
+
+void Feather::DestroyXWayland() {
+#ifdef XWAYLAND
+    if (m_xwayland) {
+        wlr_xwayland_destroy(m_xwayland);
+
+        m_xwayland = nullptr;
+    }
+#endif
+}
+
+void Feather::SetXWaylandEnv() {
+#ifdef XWAYLAND
+    if (m_xwayland) {
+        setenv("DISPLAY", m_xwayland->display_name, 1);
     }
 #endif
 }
@@ -263,9 +276,6 @@ void Feather::FocusWindow(Window* window) {
     wlr_keyboard* keyboard = wlr_seat_get_keyboard(seat);
 
     wlr_scene_node_raise_to_top(&window->m_sceneTree->node);
-
-    wl_list_remove(&window->m_link);
-    wl_list_insert(&m_windows, &window->m_link);
 
     m_focusedWindow = window;
     wlr_xdg_toplevel_set_activated(window->m_xdgToplevel, true);

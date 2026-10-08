@@ -9,7 +9,7 @@ LayoutManager::LayoutManager() {
 }
 
 void LayoutManager::Tile() {
-    if (wl_list_empty(&g_Feather->m_windows)) {
+    if (g_Feather->m_windows.empty()) {
         return;
     }
 
@@ -20,8 +20,8 @@ void LayoutManager::Tile() {
     int height = box.height;
 
     if (m_layout == "master") {
-        if (wl_list_length(&g_Feather->m_windows) == 1) {
-            Window* w = wl_container_of(g_Feather->m_windows.next, w, m_link);
+        if (g_Feather->m_windows.size() == 1) {
+            Window* w = g_Feather->m_windows.front();
 
             wlr_scene_node_set_position(&w->m_sceneTree->node, box.x, box.y);
             wlr_xdg_toplevel_set_size(w->m_xdgToplevel, width, height);
@@ -29,14 +29,14 @@ void LayoutManager::Tile() {
         }
 
         int     masterWidth = (int)(width * m_masterFact);
-        int     stackCount  = wl_list_length(&g_Feather->m_windows) - 1;
+        int     stackCount  = static_cast<int>(g_Feather->m_windows.size()) - 1;
         int     stackWidth  = width - masterWidth;
         int     stackHeight = height / stackCount;
 
         Window* w;
         int     i = 0;
 
-        wl_list_for_each(w, &g_Feather->m_windows, m_link) {
+        for (Window* w : g_Feather->m_windows) {
             if (i == 0) {
                 wlr_scene_node_set_position(&w->m_sceneTree->node, box.x, box.y);
                 wlr_xdg_toplevel_set_size(w->m_xdgToplevel, masterWidth, height);

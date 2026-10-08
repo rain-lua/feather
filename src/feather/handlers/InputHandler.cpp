@@ -57,7 +57,7 @@ void InputHandler::HandleNewKeyboard(wlr_input_device* device) {
 
     wlr_seat_set_keyboard(g_Feather->m_seat, newKeyboard->m_keyboard);
 
-    wl_list_insert(&g_Feather->m_keyboards, &newKeyboard->m_link);
+    g_Feather->m_keyboards.insert(g_Feather->m_keyboards.begin(), newKeyboard);
 }
 
 void InputHandler::HandleKeyboardDestroy(void* owner, void* data) {
@@ -72,8 +72,6 @@ void InputHandler::HandleKeyboardDestroy(void* owner, void* data) {
     keyboard->m_modifiers.Remove();
     keyboard->m_key.Remove();
     keyboard->m_destroy.Remove();
-
-    wl_list_remove(&keyboard->m_link);
 
     delete keyboard;
 }
@@ -151,7 +149,7 @@ void InputHandler::HandleNewPointer(wlr_input_device* device) {
 
     newPointer->m_destroy.Init(&device->events.destroy, newPointer, HandlePointerDestroy);
 
-    wl_list_insert(&g_Feather->m_pointers, &newPointer->m_link);
+    g_Feather->m_pointers.insert(g_Feather->m_pointers.begin(), newPointer);
 
     wlr_cursor_attach_input_device(g_Feather->m_cursor, device);
 }
@@ -166,8 +164,6 @@ void InputHandler::HandlePointerDestroy(void* owner, void* data) {
     Logger::Log(LogLevel::INFO, "--- Pointer Disconnected ---");
 
     pointer->m_destroy.Remove();
-
-    wl_list_remove(&pointer->m_link);
 
     delete pointer;
 }

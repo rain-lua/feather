@@ -31,7 +31,7 @@ void HandleWindowMap(void* owner, void* data) {
 
     Logger::Log(LogLevel::DEBUG, "Window map");
 
-    wl_list_insert(&g_Feather->m_windows, &window->m_link);
+    g_Feather->m_windows.push_back(window);
 
     g_Feather->m_LayoutManager->Tile();
     g_Feather->FocusWindow(window);
@@ -40,7 +40,7 @@ void HandleWindowMap(void* owner, void* data) {
 void HandleWindowUnmap(void* owner, void* data) {
     Window* window = static_cast<Window*>(owner);
 
-    wl_list_remove(&window->m_link);
+    std::erase(g_Feather->m_windows, window);
 
     g_Feather->m_LayoutManager->Tile();
 }
@@ -86,8 +86,8 @@ void HandleWindowDestroy(void* owner, void* data) {
         return;
     }
 
-    if (!wl_list_empty(&g_Feather->m_windows)) {
-        g_Feather->FocusWindow(wl_container_of(g_Feather->m_windows.prev, g_Feather->m_focusedWindow, m_link));
+    if (!g_Feather->m_windows.empty()) {
+        g_Feather->FocusWindow(g_Feather->m_windows.back());
     } else {
         g_Feather->m_focusedWindow = nullptr;
     }
