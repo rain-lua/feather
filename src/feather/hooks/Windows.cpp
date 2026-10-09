@@ -2,36 +2,37 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
+#include "../../feather/misc/Misc.hpp"
 
-void HandleNewWindow(wl_listener* listener, void* data) {
+void HandleNewXDGToplevel(wl_listener* listener, void* data) {
     Logger::Log(LogLevel::DEBUG, "New window!");
 
-    wlr_xdg_toplevel* xdgToplevel     = static_cast<wlr_xdg_toplevel*>(data);
+    wlr_xdg_toplevel*       xdgToplevel = static_cast<wlr_xdg_toplevel*>(data);
 
-    Window*           newWindow       = new Window;
+    std::unique_ptr<Window> newWindow   = std::make_unique<Window>();
 
-    newWindow->m_xdgToplevel          = xdgToplevel;
-    newWindow->m_sceneTree            = wlr_scene_xdg_surface_create(&g_Feather->m_scene->tree, xdgToplevel->base);
+    newWindow->m_xdgToplevel            = xdgToplevel;
+    newWindow->m_sceneTree              = wlr_scene_xdg_surface_create(&g_Feather->m_scene->tree, xdgToplevel->base);
 
-    newWindow->m_sceneTree->node.data = newWindow;
-    xdgToplevel->base->data           = newWindow->m_sceneTree;
+    newWindow->m_sceneTree->node.data   = newWindow.get();
+    xdgToplevel->base->data             = newWindow->m_sceneTree;
 
-    newWindow->m_map.Init(&xdgToplevel->base->surface->events.map, newWindow, HandleWindowMap);
-    newWindow->m_unmap.Init(&xdgToplevel->base->surface->events.unmap, newWindow, HandleWindowUnmap);
-    newWindow->m_commit.Init(&xdgToplevel->base->surface->events.commit, newWindow, HandleWindowCommit);
-    newWindow->m_destroy.Init(&xdgToplevel->events.destroy, newWindow, HandleWindowDestroy);
-    newWindow->m_requestMove.Init(&xdgToplevel->events.request_move, newWindow, HandleWindowRequestMove);
-    newWindow->m_requestResize.Init(&xdgToplevel->events.request_resize, newWindow, HandleWindowRequestResize);
-    newWindow->m_requestMaximize.Init(&xdgToplevel->events.request_maximize, newWindow, HandleWindowRequestMaximize);
-    newWindow->m_requestFullscreen.Init(&xdgToplevel->events.request_fullscreen, newWindow, HandleWindowRequestFullscreen);
+    newWindow->m_map.Init(&xdgToplevel->base->surface->events.map, newWindow.get(), HandleWindowMap);
+    newWindow->m_unmap.Init(&xdgToplevel->base->surface->events.unmap, newWindow.get(), HandleWindowUnmap);
+    newWindow->m_commit.Init(&xdgToplevel->base->surface->events.commit, newWindow.get(), HandleWindowCommit);
+    newWindow->m_destroy.Init(&xdgToplevel->events.destroy, newWindow.get(), HandleWindowDestroy);
+    newWindow->m_requestMove.Init(&xdgToplevel->events.request_move, newWindow.get(), HandleWindowRequestMove);
+    newWindow->m_requestResize.Init(&xdgToplevel->events.request_resize, newWindow.get(), HandleWindowRequestResize);
+    newWindow->m_requestMaximize.Init(&xdgToplevel->events.request_maximize, newWindow.get(), HandleWindowRequestMaximize);
+    newWindow->m_requestFullscreen.Init(&xdgToplevel->events.request_fullscreen, newWindow.get(), HandleWindowRequestFullscreen);
+
+    g_Feather->m_windows.insert(g_Feather->m_windows.begin(), std::move(newWindow));
 }
 
 void HandleWindowMap(void* owner, void* data) {
     Window* window = static_cast<Window*>(owner);
 
     Logger::Log(LogLevel::DEBUG, "Window map");
-
-    g_Feather->m_windows.push_back(window);
 
     g_Feather->m_LayoutManager->Tile();
     g_Feather->FocusWindow(window);
@@ -40,9 +41,7 @@ void HandleWindowMap(void* owner, void* data) {
 void HandleWindowUnmap(void* owner, void* data) {
     Window* window = static_cast<Window*>(owner);
 
-    std::erase(g_Feather->m_windows, window);
-
-    g_Feather->m_LayoutManager->Tile();
+    Logger::Log(LogLevel::DEBUG, "Window unmap");
 }
 
 void HandleWindowCommit(void* owner, void* data) {
@@ -86,12 +85,6 @@ void HandleWindowDestroy(void* owner, void* data) {
         return;
     }
 
-    if (!g_Feather->m_windows.empty()) {
-        g_Feather->FocusWindow(g_Feather->m_windows.back());
-    } else {
-        g_Feather->m_focusedWindow = nullptr;
-    }
-
     window->m_map.Remove();
     window->m_unmap.Remove();
     window->m_commit.Remove();
@@ -101,5 +94,13 @@ void HandleWindowDestroy(void* owner, void* data) {
     window->m_requestMaximize.Remove();
     window->m_requestFullscreen.Remove();
 
-    delete window;
+    ErasePtr(g_Feather->m_windows, window);
+
+    if (!g_Feather->m_windows.empty()) {
+        g_Feather->FocusWindow(g_Feather->m_windows.back().get());
+    } else {
+        g_Feather->m_focusedWindow = nullptr;
+    }
+
+    g_Feather->m_LayoutManager->Tile();
 }

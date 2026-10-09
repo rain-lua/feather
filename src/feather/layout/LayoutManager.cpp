@@ -21,7 +21,7 @@ void LayoutManager::Tile() {
 
     if (m_layout == "master") {
         if (g_Feather->m_windows.size() == 1) {
-            Window* w = g_Feather->m_windows.front();
+            Window* w = g_Feather->m_windows.front().get();
 
             wlr_scene_node_set_position(&w->m_sceneTree->node, box.x, box.y);
             wlr_xdg_toplevel_set_size(w->m_xdgToplevel, width, height);
@@ -36,7 +36,7 @@ void LayoutManager::Tile() {
         Window* w;
         int     i = 0;
 
-        for (Window* w : g_Feather->m_windows) {
+        for (std::unique_ptr<Window>& w : g_Feather->m_windows) {
             if (i == 0) {
                 wlr_scene_node_set_position(&w->m_sceneTree->node, box.x, box.y);
                 wlr_xdg_toplevel_set_size(w->m_xdgToplevel, masterWidth, height);

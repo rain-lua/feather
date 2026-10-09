@@ -2,6 +2,7 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
+#include "../../feather/misc/Misc.hpp"
 
 void InputHandler::SeatRequestCursor(wl_listener* listener, void* data) {
     wlr_seat_pointer_request_set_cursor_event* event          = static_cast<wlr_seat_pointer_request_set_cursor_event*>(data);
@@ -28,11 +29,11 @@ void InputHandler::SeatRequestSetSelection(wl_listener* listener, void* data) {
 }
 
 void InputHandler::HandleNewKeyboard(wlr_input_device* device) {
-    wlr_keyboard* keyboard    = wlr_keyboard_from_input_device(device);
+    wlr_keyboard*             keyboard    = wlr_keyboard_from_input_device(device);
 
-    Keyboard*     newKeyboard = new Keyboard;
+    std::unique_ptr<Keyboard> newKeyboard = std::make_unique<Keyboard>();
 
-    newKeyboard->m_keyboard   = keyboard;
+    newKeyboard->m_keyboard               = keyboard;
 
     xkb_rule_names names;
     memset(&names, 0, sizeof(names));
@@ -51,13 +52,13 @@ void InputHandler::HandleNewKeyboard(wlr_input_device* device) {
 
     wlr_keyboard_set_repeat_info(keyboard, g_Feather->m_ConfigManager->GetInt("input.keyboard.repeat_rate"), g_Feather->m_ConfigManager->GetInt("input.keyboard.repeat_delay"));
 
-    newKeyboard->m_modifiers.Init(&keyboard->events.modifiers, newKeyboard, HandleKeyboardModifiers);
-    newKeyboard->m_key.Init(&keyboard->events.key, newKeyboard, HandleKeyboardKey);
-    newKeyboard->m_destroy.Init(&device->events.destroy, newKeyboard, HandleKeyboardDestroy);
+    newKeyboard->m_modifiers.Init(&keyboard->events.modifiers, newKeyboard.get(), HandleKeyboardModifiers);
+    newKeyboard->m_key.Init(&keyboard->events.key, newKeyboard.get(), HandleKeyboardKey);
+    newKeyboard->m_destroy.Init(&device->events.destroy, newKeyboard.get(), HandleKeyboardDestroy);
 
     wlr_seat_set_keyboard(g_Feather->m_seat, newKeyboard->m_keyboard);
 
-    g_Feather->m_keyboards.insert(g_Feather->m_keyboards.begin(), newKeyboard);
+    g_Feather->m_keyboards.insert(g_Feather->m_keyboards.begin(), std::move(newKeyboard));
 }
 
 void InputHandler::HandleKeyboardDestroy(void* owner, void* data) {
@@ -73,7 +74,7 @@ void InputHandler::HandleKeyboardDestroy(void* owner, void* data) {
     keyboard->m_key.Remove();
     keyboard->m_destroy.Remove();
 
-    delete keyboard;
+    ErasePtr(g_Feather->m_keyboards, keyboard);
 }
 
 static bool HandleKeybinding(xkb_keysym_t sym, uint32_t mods) {
@@ -143,13 +144,13 @@ void InputHandler::HandleKeyboardModifiers(void* owner, void* data) {
 }
 
 void InputHandler::HandleNewPointer(wlr_input_device* device) {
-    Pointer* newPointer  = new Pointer;
+    std::unique_ptr<Pointer> newPointer = std::make_unique<Pointer>();
 
-    newPointer->m_device = device;
+    newPointer->m_device                = device;
 
-    newPointer->m_destroy.Init(&device->events.destroy, newPointer, HandlePointerDestroy);
+    newPointer->m_destroy.Init(&device->events.destroy, newPointer.get(), HandlePointerDestroy);
 
-    g_Feather->m_pointers.insert(g_Feather->m_pointers.begin(), newPointer);
+    g_Feather->m_pointers.insert(g_Feather->m_pointers.begin(), std::move(newPointer));
 
     wlr_cursor_attach_input_device(g_Feather->m_cursor, device);
 }
@@ -165,7 +166,7 @@ void InputHandler::HandlePointerDestroy(void* owner, void* data) {
 
     pointer->m_destroy.Remove();
 
-    delete pointer;
+    ErasePtr(g_Feather->m_pointers, pointer);
 }
 
 void InputHandler::HandleCursorMotion(wl_listener* listener, void* data) {
