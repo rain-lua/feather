@@ -107,10 +107,10 @@ class Feather {
 
     CursorMode                     m_cursorMode;
 
-    std::vector<Monitor*>          m_outputs;
-    std::vector<Window*>           m_windows;
-    std::vector<Pointer*>          m_pointers;
-    std::vector<Keyboard*>         m_keyboards;
+    std::vector<std::unique_ptr<Monitor>>          m_outputs;
+    std::vector<std::unique_ptr<Window>>           m_windows;
+    std::vector<std::unique_ptr<Pointer>>          m_pointers;
+    std::vector<std::unique_ptr<Keyboard>>         m_keyboards;
 
     WLLISTENER(m_newOutput);
     WLLISTENER(m_newWindow);

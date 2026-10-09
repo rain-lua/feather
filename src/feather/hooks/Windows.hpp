@@ -2,7 +2,7 @@
 
 #include "../../include/Defines.hpp"
 
-void HandleNewWindow(wl_listener* listener, void* data);
+void HandleNewXDGToplevel(wl_listener* listener, void* data);
 void HandleWindowMap(void* owner, void* data);
 void HandleWindowUnmap(void* owner, void* data);
 void HandleWindowCommit(void* owner, void* data);

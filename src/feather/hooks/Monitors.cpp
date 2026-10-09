@@ -2,6 +2,7 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
+#include "../../feather/misc/Misc.hpp"
 
 void HandleNewOutput(wl_listener* listener, void* data) {
     wlr_output* output = static_cast<wlr_output*>(data);
@@ -67,15 +68,15 @@ void HandleNewOutput(wl_listener* listener, void* data) {
     wlr_output_commit_state(output, &state);
     wlr_output_state_finish(&state);
 
-    Monitor* monitor  = new Monitor;
+    std::unique_ptr<Monitor> newMonitor = std::make_unique<Monitor>();
 
-    monitor->m_output = output;
+    newMonitor->m_output                = output;
 
-    monitor->m_frame.Init(&output->events.frame, monitor, HandleOutputFrame);
-    monitor->m_requestState.Init(&output->events.request_state, monitor, HandleOutputRequestState);
-    monitor->m_destroy.Init(&output->events.destroy, monitor, HandleOutputDestroy);
+    newMonitor->m_frame.Init(&output->events.frame, newMonitor.get(), HandleOutputFrame);
+    newMonitor->m_requestState.Init(&output->events.request_state, newMonitor.get(), HandleOutputRequestState);
+    newMonitor->m_destroy.Init(&output->events.destroy, newMonitor.get(), HandleOutputDestroy);
 
-    g_Feather->m_outputs.insert(g_Feather->m_outputs.begin(), monitor);
+    g_Feather->m_outputs.insert(g_Feather->m_outputs.begin(), std::move(newMonitor));
 
     wlr_output_layout_output* lOutput     = wlr_output_layout_add_auto(g_Feather->m_outputLayout, output);
     wlr_scene_output*         sceneOutput = wlr_scene_output_create(g_Feather->m_scene, output);
@@ -96,7 +97,7 @@ void HandleOutputDestroy(void* owner, void* data) {
     monitor->m_requestState.Remove();
     monitor->m_destroy.Remove();
 
-    delete monitor;
+    ErasePtr(g_Feather->m_outputs, monitor);
 }
 
 void HandleOutputRequestState(void* owner, void* data) {

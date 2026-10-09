@@ -89,7 +89,7 @@ bool Feather::Initialize() {
 
     AddSignal(&m_backend->events.new_output, &m_newOutput, HandleNewOutput);
 
-    AddSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, HandleNewWindow);
+    AddSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, HandleNewXDGToplevel);
 
     AddSignal(&m_cursor->events.motion, &m_cursorMotion, HandleCursorMotion);
     AddSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, HandleCursorMotionAbsolute);
@@ -159,6 +159,9 @@ void Feather::Cleanup() {
     m_cleaningUp = true;
 
     m_windows.clear();
+    m_pointers.clear();
+    m_keyboards.clear();
+    m_outputs.clear();
 
     wl_display_destroy_clients(m_display);
 
