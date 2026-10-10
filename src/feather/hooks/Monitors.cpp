@@ -1,8 +1,8 @@
 #include "Monitors.hpp"
 
 #include "../../debug/Logger.hpp"
-#include "../../feather/Feather.hpp"
-#include "../../feather/misc/Misc.hpp"
+#include "../Feather.hpp"
+#include "../misc/Misc.hpp"
 
 void HandleNewOutput(wl_listener* listener, void* data) {
     wlr_output* output = static_cast<wlr_output*>(data);
@@ -23,7 +23,7 @@ void HandleNewOutput(wl_listener* listener, void* data) {
     if (!config) {
         Logger::Log(LogLevel::WARN, "No monitor config found for %s, using preferred mode", output->name);
     } else {
-        Logger::Log(LogLevel::INFO, "Found config for %s: %dx%d@%.3lf", config->name.c_str(), config->width, config->height, config->refresh);
+        Logger::Log(LogLevel::INFO, "Found config for %s: %dx%d@%.3f", config->name.c_str(), config->width, config->height, config->refresh);
 
         wlr_output_mode* candidate;
 
@@ -47,7 +47,7 @@ void HandleNewOutput(wl_listener* listener, void* data) {
 
         if (!mode) {
             Logger::Log(LogLevel::WARN,
-                        "Requested mode %dx%d@%.3lf is unavailable on %s, "
+                        "Requested mode %dx%d@%.3f is unavailable on %s, "
                         "using preferred mode",
                         config->width, config->height, config->refresh, output->name);
         }
@@ -58,7 +58,7 @@ void HandleNewOutput(wl_listener* listener, void* data) {
     }
 
     if (mode) {
-        Logger::Log(LogLevel::INFO, "Using mode %dx%d@%.3lfHz for %s", mode->width, mode->height, mode->refresh / 1000.0, output->name);
+        Logger::Log(LogLevel::INFO, "Using mode %dx%d@%.3fHz for %s", mode->width, mode->height, mode->refresh / 1000.0, output->name);
 
         wlr_output_state_set_mode(&state, mode);
     } else {

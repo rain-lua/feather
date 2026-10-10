@@ -23,35 +23,35 @@ bool Logger::UseColor() {
 
 const char* Logger::LevelToString(LogLevel level) {
     switch (level) {
-    case LogLevel::DEBUG:
-        return "DEBUG";
-    case LogLevel::INFO:
-        return "INFO";
-    case LogLevel::WARN:
-        return "WARN";
-    case LogLevel::ERROR:
-        return "ERROR";
-    case LogLevel::CRITICAL:
-        return "CRITICAL";
-    default:
-        return "UNKNOWN";
+        case LogLevel::DEBUG:
+            return "DEBUG";
+        case LogLevel::INFO:
+            return "INFO";
+        case LogLevel::WARN:
+            return "WARN";
+        case LogLevel::ERROR:
+            return "ERROR";
+        case LogLevel::CRITICAL:
+            return "CRITICAL";
+        default:
+            return "UNKNOWN";
     }
 }
 
 const char* Logger::LevelToColor(LogLevel level) {
     switch (level) {
-    case LogLevel::DEBUG:
-        return CLR_DEBUG;
-    case LogLevel::INFO:
-        return CLR_INFO;
-    case LogLevel::WARN:
-        return CLR_WARN;
-    case LogLevel::ERROR:
-        return CLR_ERROR;
-    case LogLevel::CRITICAL:
-        return CLR_CRITICAL;
-    default:
-        return CLR_RESET;
+        case LogLevel::DEBUG:
+            return CLR_DEBUG;
+        case LogLevel::INFO:
+            return CLR_INFO;
+        case LogLevel::WARN:
+            return CLR_WARN;
+        case LogLevel::ERROR:
+            return CLR_ERROR;
+        case LogLevel::CRITICAL:
+            return CLR_CRITICAL;
+        default:
+            return CLR_RESET;
     }
 }
 

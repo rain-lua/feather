@@ -47,7 +47,7 @@ struct MonitorConfig {
     int         width   = 0;
     int         height  = 0;
 
-    double      refresh = 0.00;
+    float       refresh = 0.00;
 };
 
 class ConfigManager {
