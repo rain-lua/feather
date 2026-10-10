@@ -10,18 +10,18 @@
 
 void Leaf::SetFromLua(lua_State* L, int idx) {
     switch (m_type) {
-    case INT:
-        m_I = (int)lua_tointeger(L, idx);
-        break;
-    case FLOAT:
-        m_F = (float)lua_tonumber(L, idx);
-        break;
-    case BOOL:
-        m_B = lua_toboolean(L, idx);
-        break;
-    case STRING:
-        m_S = lua_tostring(L, idx) ? lua_tostring(L, idx) : "";
-        break;
+        case INT:
+            m_I = (int)lua_tointeger(L, idx);
+            break;
+        case FLOAT:
+            m_F = (float)lua_tonumber(L, idx);
+            break;
+        case BOOL:
+            m_B = lua_toboolean(L, idx);
+            break;
+        case STRING:
+            m_S = lua_tostring(L, idx) ? lua_tostring(L, idx) : "";
+            break;
     }
 }
 
@@ -295,18 +295,18 @@ int ConfigManager::TreeIndex(lua_State* L) {
     }
 
     switch (leaf->m_type) {
-    case Leaf::INT:
-        lua_pushinteger(L, leaf->m_I);
-        return 1;
-    case Leaf::FLOAT:
-        lua_pushnumber(L, leaf->m_F);
-        return 1;
-    case Leaf::BOOL:
-        lua_pushboolean(L, leaf->m_B);
-        return 1;
-    case Leaf::STRING:
-        lua_pushstring(L, leaf->m_S.c_str());
-        return 1;
+        case Leaf::INT:
+            lua_pushinteger(L, leaf->m_I);
+            return 1;
+        case Leaf::FLOAT:
+            lua_pushnumber(L, leaf->m_F);
+            return 1;
+        case Leaf::BOOL:
+            lua_pushboolean(L, leaf->m_B);
+            return 1;
+        case Leaf::STRING:
+            lua_pushstring(L, leaf->m_S.c_str());
+            return 1;
     }
 
     return 0;
@@ -480,9 +480,9 @@ int ConfigManager::Monitor(lua_State* L) {
     int         width      = 0;
     int         height     = 0;
 
-    double      refresh    = 0.00;
+    float       refresh    = 0.00;
 
-    int         parsed     = std::sscanf(modeString, "%dx%d@%lf", &width, &height, &refresh);
+    int         parsed     = std::sscanf(modeString, "%dx%d@%f", &width, &height, &refresh);
 
     lua_pop(L, 1);
 
@@ -506,7 +506,7 @@ int ConfigManager::Monitor(lua_State* L) {
     config.height  = height;
     config.refresh = refresh;
 
-    Logger::Log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3lf", config.name.c_str(), config.width, config.height, config.refresh);
+    Logger::Log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3f", config.name.c_str(), config.width, config.height, config.refresh);
 
     self->m_monitorConfigs.push_back(std::move(config));
 

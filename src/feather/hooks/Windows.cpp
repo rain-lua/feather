@@ -1,8 +1,8 @@
 #include "Windows.hpp"
 
 #include "../../debug/Logger.hpp"
-#include "../../feather/Feather.hpp"
-#include "../../feather/misc/Misc.hpp"
+#include "../Feather.hpp"
+#include "../misc/Misc.hpp"
 
 void HandleNewXDGToplevel(wl_listener* listener, void* data) {
     Logger::Log(LogLevel::DEBUG, "New window!");
@@ -97,7 +97,7 @@ void HandleWindowDestroy(void* owner, void* data) {
     ErasePtr(g_Feather->m_windows, window);
 
     if (!g_Feather->m_windows.empty()) {
-        g_Feather->FocusWindow(g_Feather->m_windows.back().get());
+        g_Feather->FocusWindow(g_Feather->m_windows.front().get());
     } else {
         g_Feather->m_focusedWindow = nullptr;
     }
