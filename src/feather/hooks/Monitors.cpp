@@ -36,8 +36,8 @@ void HandleNewOutput(wl_listener* listener, void* data) {
                 continue;
             }
 
-            double candidateRefresh = candidate->refresh / 1000.0;
-            double requestedRefresh = static_cast<double>(config->refresh);
+            float candidateRefresh = candidate->refresh / 1000.0;
+            float requestedRefresh = static_cast<float>(config->refresh);
 
             if (std::abs(candidateRefresh - requestedRefresh) <= 0.1) {
                 mode = candidate;
