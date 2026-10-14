@@ -35,21 +35,32 @@ end
 -- Input
 -- --------------------------------------------------------
 
-feather.input.keyboard({
-    -- XKB keyboard layout.
-    -- Default: "us"
+feather.input({
+    keyboard = {
+        -- XKB keyboard layout.
+        -- Default: "us"
 
+        layout = "us",
+
+        -- Key repeat rate in characters per second.
+        -- Default: 25
+
+        repeat_rate = 25,
+
+        -- Delay before key repeat starts in milliseconds.
+        -- Default: 600
+
+        repeat_delay = 600
+    }
+})
+
+-- Per device configuration
+
+feather.devicerule("some keyboard name", {
     layout = "us",
 
-    -- Key repeat rate in characters per second.
-    -- Default: 25
-
     repeat_rate = 25,
-
-    -- Delay before key repeat starts in milliseconds.
-    -- Default: 600
-
-    repeat_delay = 600,
+    repeat_delay = 600
 })
 
 -- --------------------------------------------------------
@@ -61,11 +72,8 @@ feather.layout({
     -- Default: "master"
 
     mode = "master",
-})
 
-feather.layout.master({
-    -- Master window size factor.
-    -- Default: 0.5 = 50%
-
-    factor = 0.5,
+    master = {
+        factor = 0.5
+    }
 })

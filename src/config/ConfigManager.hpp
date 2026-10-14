@@ -26,7 +26,7 @@ class Leaf {
     bool        m_B;
     std::string m_S;
 
-    void        SetFromLua(lua_State* L, int idx);
+    void        setFromLua(lua_State* L, int idx);
 };
 
 class Tree {
@@ -34,20 +34,29 @@ class Tree {
     std::unordered_map<std::string, std::unique_ptr<Tree>> m_trees;
     std::unordered_map<std::string, std::unique_ptr<Leaf>> m_leaves;
 
-    Tree*                                                  GetTree(const std::string& key);
-    Leaf*                                                  GetLeaf(const std::string& key);
+    Tree*                                                  getTree(const std::string& key);
+    Leaf*                                                  getLeaf(const std::string& key);
 
-    Tree*                                                  AddTree(const std::string& key);
-    Leaf*                                                  AddLeaf(const std::string& key, Leaf leaf);
+    Tree*                                                  addTree(const std::string& key);
+    Leaf*                                                  addLeaf(const std::string& key, Leaf leaf);
 };
 
 struct MonitorConfig {
-    std::string name;
+    std::string m_name;
 
-    int         width   = 0;
-    int         height  = 0;
+    int32_t     m_width   = 0;
+    int32_t     m_height  = 0;
 
-    float       refresh = 0.00;
+    float       m_refresh = 0.0f;
+};
+
+struct DeviceRuleConfig {
+    std::string m_deviceName;
+
+    std::string m_layout;
+
+    int32_t     m_repeatRate  = 25;
+    int32_t     m_repeatDelay = 600;
 };
 
 class ConfigManager {
@@ -55,50 +64,54 @@ class ConfigManager {
     ConfigManager();
     ~ConfigManager();
 
-    bool                       Load(const std::string& path);
-    void                       EnsureUserConfigExists();
+    bool                          load(const std::string& path);
+    void                          ensureUserConfigExists();
 
-    static int                 Monitor(lua_State* L);
-    static int                 Exec(lua_State* L);
+    static int                    monitor(lua_State* L);
+    static int                    exec(lua_State* L);
 
-    static int                 TreeIndex(lua_State* L);
-    static int                 TreeNewIndex(lua_State* L);
-    static int                 ConfigureTree(lua_State* L);
+    static int                    deviceRule(lua_State* L);
 
-    static void                LuaInstructionLimit(lua_State* L, lua_Debug* ar); // so while true do end doesn't halt
+    static int                    treeIndex(lua_State* L);
+    static int                    treeNewIndex(lua_State* L);
+    static int                    configureTree(lua_State* L);
 
-    void                       RegisterFeatherAPI();
+    static void                   luaInstructionLimit(lua_State* L, lua_Debug* ar); // so while true do end doesn't halt
 
-    void                       HandleExec(const std::string& command);
-    void                       RunStartupExecs();
+    void                          registerFeatherAPI();
 
-    std::optional<pid_t>       ExecProc(const char* name);
+    void                          handleExec(const std::string& command);
+    void                          runStartupExecs();
 
-    Tree*                      Root();
+    std::optional<pid_t>          execProc(const char* name);
 
-    int                        GetInt(const std::string& path);
-    float                      GetFloat(const std::string& path);
-    bool                       GetBool(const std::string& path);
-    std::string                GetString(const std::string& path);
+    Tree*                         root();
 
-    std::vector<MonitorConfig> m_monitorConfigs;
+    int                           getInt(const std::string& path);
+    float                         getFloat(const std::string& path);
+    bool                          getBool(const std::string& path);
+    std::string                   getString(const std::string& path);
 
-    const MonitorConfig*       GetMonitorConfig(const std::string& name) const;
+    std::vector<MonitorConfig>    m_monitorConfigs;
+    std::vector<DeviceRuleConfig> m_deviceRuleConfigs;
 
-    std::string                m_configPath;
+    MonitorConfig*                getMonitorConfig(const std::string& name);
+    DeviceRuleConfig*             getDeviceRuleConfig(const std::string& name);
 
-    lua_State*                 m_state;
-    std::unique_ptr<Tree>      m_rootTree;
+    std::string                   m_configPath;
 
-    std::vector<std::string>   m_startupExecs;
+    lua_State*                    m_state;
+    std::unique_ptr<Tree>         m_rootTree;
+
+    std::vector<std::string>      m_startupExecs;
 
   private:
     bool  m_firstLoad = true;
 
-    Leaf* GetLeafFromPath(const std::string& path);
+    Leaf* getLeafFromPath(const std::string& path);
 
-    void  ParseTable(int index, Tree* node);
-    void  ParseValue(int index, Leaf* leaf);
+    void  parseTable(int index, Tree* node);
+    void  parseValue(int index, Leaf* leaf);
 
-    void  RegisterTree(lua_State* L, Tree* tree);
+    void  registerTree(lua_State* L, Tree* tree);
 };

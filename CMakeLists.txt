@@ -4,7 +4,7 @@ project(feather LANGUAGES CXX)
 
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 option(ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer" OFF)
-option(XWayland "Enable XWayland support" TRUE)
+option(XWAYLAND "Enable XWayland support" TRUE)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -109,9 +109,7 @@ target_compile_options(feather PRIVATE
 
 string(ASCII 27 ESC)
 
-if(XWayland)
-    message("${ESC}[1;32m[XWayland] Setting up with XWayland support${ESC}[0m")
-
+if(XWAYLAND)
     target_compile_definitions(feather PRIVATE
         XWAYLAND
     )

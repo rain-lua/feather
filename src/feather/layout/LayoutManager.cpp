@@ -2,13 +2,14 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
+#include "../classes/Window.hpp"
 
 LayoutManager::LayoutManager() {
-    m_layout     = g_Feather->m_ConfigManager->GetString("layout.mode");
-    m_masterFact = g_Feather->m_ConfigManager->GetFloat("layout.master.factor");
+    m_layout     = g_Feather->m_ConfigManager->getString("layout.mode");
+    m_masterFact = g_Feather->m_ConfigManager->getFloat("layout.master.factor");
 }
 
-void LayoutManager::Tile() {
+void LayoutManager::tile() {
     if (g_Feather->m_windows.empty()) {
         return;
     }
