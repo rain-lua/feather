@@ -29,7 +29,9 @@ void InputHandler::onNewInput(wl_listener* listener, void* data) {
 void InputHandler::updateCaps() { // todo: make this better in future
     uint32_t caps = 0;
 
-    caps |= WL_SEAT_CAPABILITY_POINTER; // obviously
+    if (!g_Feather->m_pointers.empty()) {
+        caps |= WL_SEAT_CAPABILITY_POINTER;
+    }
 
     if (g_Feather->m_keyboardGroup->m_wlrKeyboard || !g_Feather->m_keyboards.empty()) {
         caps |= WL_SEAT_CAPABILITY_KEYBOARD;
