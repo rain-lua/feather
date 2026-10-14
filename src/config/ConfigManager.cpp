@@ -8,7 +8,7 @@
 
 #include "Default.hpp"
 
-void Leaf::SetFromLua(lua_State* L, int idx) {
+void Leaf::setFromLua(lua_State* L, int idx) {
     switch (m_type) {
         case INT:
             m_I = (int)lua_tointeger(L, idx);
@@ -25,7 +25,7 @@ void Leaf::SetFromLua(lua_State* L, int idx) {
     }
 }
 
-Tree* Tree::GetTree(const std::string& key) {
+Tree* Tree::getTree(const std::string& key) {
     std::unordered_map<std::string, std::unique_ptr<Tree>>::iterator it = m_trees.find(key);
 
     if (it != m_trees.end()) {
@@ -35,7 +35,7 @@ Tree* Tree::GetTree(const std::string& key) {
     return nullptr;
 }
 
-Leaf* Tree::GetLeaf(const std::string& key) {
+Leaf* Tree::getLeaf(const std::string& key) {
     std::unordered_map<std::string, std::unique_ptr<Leaf>>::iterator it = m_leaves.find(key);
 
     if (it != m_leaves.end()) {
@@ -45,7 +45,7 @@ Leaf* Tree::GetLeaf(const std::string& key) {
     return nullptr;
 }
 
-Tree* Tree::AddTree(const std::string& key) {
+Tree* Tree::addTree(const std::string& key) {
     std::unique_ptr<Tree>& ref = m_trees[key];
 
     if (!ref) {
@@ -55,7 +55,7 @@ Tree* Tree::AddTree(const std::string& key) {
     return ref.get();
 }
 
-Leaf* Tree::AddLeaf(const std::string& key, Leaf leaf) {
+Leaf* Tree::addLeaf(const std::string& key, Leaf leaf) {
     std::unique_ptr<Leaf>& ref = m_leaves[key];
 
     if (!ref) {
@@ -74,33 +74,33 @@ ConfigManager::ConfigManager() {
     const char* home = std::getenv("HOME");
 
     if (!home) {
-        Logger::Log(LogLevel::ERROR, "HOME not found");
+        Logger::log(LogLevel::ERROR, "HOME not found");
         return;
     }
 
     m_configPath = std::string(home) + "/.config/feather/feather.lua";
 
-    EnsureUserConfigExists();
+    ensureUserConfigExists();
 
-    Tree* input    = m_rootTree->AddTree("input");
-    Tree* layout   = m_rootTree->AddTree("layout");
+    Tree* input    = m_rootTree->addTree("input");
+    Tree* layout   = m_rootTree->addTree("layout");
 
-    Tree* master   = layout->AddTree("master");
-    Tree* keyboard = input->AddTree("keyboard");
+    Tree* master   = layout->addTree("master");
+    Tree* keyboard = input->addTree("keyboard");
 
-    keyboard->AddLeaf("layout", Leaf(std::string("us")));
-    keyboard->AddLeaf("repeat_rate", Leaf(25));
-    keyboard->AddLeaf("repeat_delay", Leaf(600));
+    keyboard->addLeaf("layout", Leaf(std::string("us")));
+    keyboard->addLeaf("repeat_rate", Leaf(25));
+    keyboard->addLeaf("repeat_delay", Leaf(600));
 
-    layout->AddLeaf("mode", Leaf(std::string("master")));
-    master->AddLeaf("factor", Leaf(0.5f));
+    layout->addLeaf("mode", Leaf(std::string("master")));
+    master->addLeaf("factor", Leaf(0.5f));
 
-    RegisterFeatherAPI();
+    registerFeatherAPI();
 
-    Load(m_configPath);
+    load(m_configPath);
 }
 
-Tree* ConfigManager::Root() {
+Tree* ConfigManager::root() {
     return m_rootTree.get();
 }
 
@@ -112,20 +112,20 @@ ConfigManager::~ConfigManager() {
     }
 }
 
-bool ConfigManager::Load(const std::string& path) {
-    Logger::Log(LogLevel::INFO, "Loading config: %s", path.c_str());
+bool ConfigManager::load(const std::string& path) {
+    Logger::log(LogLevel::INFO, "Loading config: %s", path.c_str());
 
     m_startupExecs.clear();
 
     if (luaL_loadfile(m_state, path.c_str()) != LUA_OK) {
         const char* err = lua_tostring(m_state, -1);
-        Logger::Log(LogLevel::ERROR, "[LUA] Loadfile failed: %s", err ? err : "unknown");
+        Logger::log(LogLevel::ERROR, "[LUA] Loadfile failed: %s", err ? err : "unknown");
         lua_pop(m_state, 1);
         m_startupExecs.clear();
         return false;
     }
 
-    lua_sethook(m_state, LuaInstructionLimit, LUA_MASKCOUNT, 1000000);
+    lua_sethook(m_state, luaInstructionLimit, LUA_MASKCOUNT, 1000000);
 
     const int result = lua_pcall(m_state, 0, 0, 0);
 
@@ -133,7 +133,7 @@ bool ConfigManager::Load(const std::string& path) {
 
     if (result != LUA_OK) {
         const char* err = lua_tostring(m_state, -1);
-        Logger::Log(LogLevel::ERROR, "[LUA] Runtime failed: %s", err ? err : "unknown");
+        Logger::log(LogLevel::ERROR, "[LUA] Runtime failed: %s", err ? err : "unknown");
         lua_pop(m_state, 1);
         m_startupExecs.clear();
         return false;
@@ -143,11 +143,11 @@ bool ConfigManager::Load(const std::string& path) {
         m_firstLoad = false;
     }
 
-    Logger::Log(LogLevel::INFO, "Config loaded successfully");
+    Logger::log(LogLevel::INFO, "Config loaded successfully");
     return true;
 }
 
-Leaf* ConfigManager::GetLeafFromPath(const std::string& path) {
+Leaf* ConfigManager::getLeafFromPath(const std::string& path) {
     Tree*  node  = m_rootTree.get();
 
     size_t start = 0;
@@ -156,10 +156,10 @@ Leaf* ConfigManager::GetLeafFromPath(const std::string& path) {
     while ((end = path.find('.', start)) != std::string::npos) {
         std::string key = path.substr(start, end - start);
 
-        node            = node->GetTree(key);
+        node            = node->getTree(key);
 
         if (!node) {
-            Logger::Log(LogLevel::ERROR, "Invalid config path: %s", path.c_str());
+            Logger::log(LogLevel::ERROR, "Invalid config path: %s", path.c_str());
             return nullptr;
         }
 
@@ -167,11 +167,11 @@ Leaf* ConfigManager::GetLeafFromPath(const std::string& path) {
     }
 
     std::string leafKey = path.substr(start);
-    return node->GetLeaf(leafKey);
+    return node->getLeaf(leafKey);
 }
 
-int ConfigManager::GetInt(const std::string& path) {
-    Leaf* leaf = GetLeafFromPath(path);
+int ConfigManager::getInt(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
 
     if (!leaf || leaf->m_type != Leaf::INT) {
         return 0;
@@ -180,8 +180,8 @@ int ConfigManager::GetInt(const std::string& path) {
     return leaf->m_I;
 }
 
-float ConfigManager::GetFloat(const std::string& path) {
-    Leaf* leaf = GetLeafFromPath(path);
+float ConfigManager::getFloat(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
 
     if (!leaf || leaf->m_type != Leaf::FLOAT) {
         return 0.f;
@@ -190,8 +190,8 @@ float ConfigManager::GetFloat(const std::string& path) {
     return leaf->m_F;
 }
 
-bool ConfigManager::GetBool(const std::string& path) {
-    Leaf* leaf = GetLeafFromPath(path);
+bool ConfigManager::getBool(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
 
     if (!leaf || leaf->m_type != Leaf::BOOL) {
         return false;
@@ -200,8 +200,8 @@ bool ConfigManager::GetBool(const std::string& path) {
     return leaf->m_B;
 }
 
-std::string ConfigManager::GetString(const std::string& path) {
-    Leaf* leaf = GetLeafFromPath(path);
+std::string ConfigManager::getString(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
 
     if (!leaf || leaf->m_type != Leaf::STRING) {
         return "";
@@ -210,7 +210,7 @@ std::string ConfigManager::GetString(const std::string& path) {
     return leaf->m_S;
 }
 
-void ConfigManager::ParseTable(int index, Tree* node) {
+void ConfigManager::parseTable(int index, Tree* node) {
     index = lua_absindex(m_state, index);
 
     lua_pushnil(m_state);
@@ -222,35 +222,35 @@ void ConfigManager::ParseTable(int index, Tree* node) {
         }
 
         std::string key  = lua_tostring(m_state, -2);
-        Leaf*       leaf = node->GetLeaf(key);
+        Leaf*       leaf = node->getLeaf(key);
 
         if (leaf) {
-            ParseValue(-1, leaf);
+            parseValue(-1, leaf);
             lua_pop(m_state, 1);
             continue;
         }
 
-        Tree* tree = node->GetTree(key);
+        Tree* tree = node->getTree(key);
 
         if (tree) {
             if (lua_istable(m_state, -1)) {
-                ParseTable(-1, tree);
+                parseTable(-1, tree);
             }
 
             lua_pop(m_state, 1);
             continue;
         }
 
-        Logger::Log(LogLevel::DEBUG, "Unknown config key ignored: %s", key.c_str());
+        Logger::log(LogLevel::DEBUG, "Unknown config key ignored: %s", key.c_str());
         lua_pop(m_state, 1);
     }
 }
 
-void ConfigManager::ParseValue(int index, Leaf* leaf) {
-    leaf->SetFromLua(m_state, index);
+void ConfigManager::parseValue(int index, Leaf* leaf) {
+    leaf->setFromLua(m_state, index);
 }
 
-void ConfigManager::EnsureUserConfigExists() {
+void ConfigManager::ensureUserConfigExists() {
     namespace fs         = std::filesystem;
 
     fs::path        dir  = fs::path(std::getenv("HOME")) / ".config" / "feather";
@@ -260,7 +260,7 @@ void ConfigManager::EnsureUserConfigExists() {
     fs::create_directories(dir, ec);
 
     if (ec) {
-        Logger::Log(LogLevel::ERROR, "Failed creating config dir");
+        Logger::log(LogLevel::ERROR, "Failed creating config dir");
         return;
     }
 
@@ -268,19 +268,19 @@ void ConfigManager::EnsureUserConfigExists() {
         return;
     }
 
-    Logger::Log(LogLevel::INFO, "Creating feather config file");
+    Logger::log(LogLevel::INFO, "Creating feather config file");
 
     std::ofstream ofs(file, std::ios::binary);
 
     if (!ofs.is_open()) {
-        Logger::Log(LogLevel::ERROR, "Failed opening config file");
+        Logger::log(LogLevel::ERROR, "Failed opening config file");
         return;
     }
 
     ofs.write(reinterpret_cast<const char*>(FEATHER_DEFAULT_CONFIG_BYTES), sizeof(FEATHER_DEFAULT_CONFIG_BYTES));
 }
 
-int ConfigManager::TreeIndex(lua_State* L) {
+int ConfigManager::treeIndex(lua_State* L) {
     Tree* tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(1)));
 
     if (!tree) {
@@ -288,7 +288,7 @@ int ConfigManager::TreeIndex(lua_State* L) {
     }
 
     const char* key  = luaL_checkstring(L, 2);
-    Leaf*       leaf = tree->GetLeaf(key);
+    Leaf*       leaf = tree->getLeaf(key);
 
     if (!leaf) {
         return 0;
@@ -312,7 +312,7 @@ int ConfigManager::TreeIndex(lua_State* L) {
     return 0;
 }
 
-int ConfigManager::TreeNewIndex(lua_State* L) {
+int ConfigManager::treeNewIndex(lua_State* L) {
     Tree* tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(1)));
 
     if (!tree) {
@@ -320,17 +320,17 @@ int ConfigManager::TreeNewIndex(lua_State* L) {
     }
 
     const char* key  = luaL_checkstring(L, 2);
-    Leaf*       leaf = tree->GetLeaf(key);
+    Leaf*       leaf = tree->getLeaf(key);
 
     if (!leaf) {
         return luaL_error(L, "unknown config key '%s'", key);
     }
 
-    leaf->SetFromLua(L, 3);
+    leaf->setFromLua(L, 3);
     return 0;
 }
 
-int ConfigManager::ConfigureTree(lua_State* L) {
+int ConfigManager::configureTree(lua_State* L) {
     ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
     Tree*          tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(2)));
 
@@ -342,17 +342,17 @@ int ConfigManager::ConfigureTree(lua_State* L) {
         return luaL_error(L, "configuration expects a table");
     }
 
-    self->ParseTable(lua_absindex(L, 2), tree);
+    self->parseTable(lua_absindex(L, 2), tree);
     return 0;
 }
 
-void ConfigManager::RegisterTree(lua_State* L, Tree* tree) {
+void ConfigManager::registerTree(lua_State* L, Tree* tree) {
     lua_newtable(L);
 
     int tableIndex = lua_absindex(L, -1);
 
     for (const auto& [name, child] : tree->m_trees) {
-        RegisterTree(L, child.get());
+        registerTree(L, child.get());
         lua_setfield(L, tableIndex, name.c_str());
     }
 
@@ -360,62 +360,62 @@ void ConfigManager::RegisterTree(lua_State* L, Tree* tree) {
 
     lua_pushlightuserdata(L, this);
     lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, ConfigureTree, 2);
+    lua_pushcclosure(L, configureTree, 2);
     lua_setfield(L, -2, "__call");
 
     lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, TreeIndex, 1);
+    lua_pushcclosure(L, treeIndex, 1);
     lua_setfield(L, -2, "__index");
 
     lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, TreeNewIndex, 1);
+    lua_pushcclosure(L, treeNewIndex, 1);
     lua_setfield(L, -2, "__newindex");
 
     lua_setmetatable(L, tableIndex);
 }
 
-void ConfigManager::LuaInstructionLimit(lua_State* L, lua_Debug*) {
+void ConfigManager::luaInstructionLimit(lua_State* L, lua_Debug*) {
     luaL_error(L, "Lua config exceeded instruction limit");
 }
 
-int ConfigManager::Exec(lua_State* L) {
+int ConfigManager::exec(lua_State* L) {
     ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
 
     if (!self) {
         return luaL_error(L, "ConfigManager missing!");
     }
 
-    self->HandleExec(luaL_checkstring(L, 1));
+    self->handleExec(luaL_checkstring(L, 1));
     return 0;
 }
 
-void ConfigManager::RunStartupExecs() {
+void ConfigManager::runStartupExecs() {
     for (const std::string& command : m_startupExecs) {
-        ExecProc(command.c_str());
+        execProc(command.c_str());
     }
 
     m_startupExecs.clear();
 }
 
-void ConfigManager::HandleExec(const std::string& command) {
+void ConfigManager::handleExec(const std::string& command) {
     if (m_firstLoad) {
         m_startupExecs.emplace_back(command);
         return;
     }
 
-    ExecProc(command.c_str());
+    execProc(command.c_str());
 }
 
-std::optional<pid_t> ConfigManager::ExecProc(const char* cmd) { // no setsid() or setsid()?
+std::optional<pid_t> ConfigManager::execProc(const char* cmd) { // no setsid() or setsid()?
     if (!cmd) {
-        Logger::Log(LogLevel::ERROR, "ExecProc called with null command");
+        Logger::log(LogLevel::ERROR, "ExecProc called with null command");
         return std::nullopt;
     }
 
     pid_t pid = fork();
 
     if (pid < 0) {
-        Logger::Log(LogLevel::ERROR, "Failed to fork process for command: %s", cmd);
+        Logger::log(LogLevel::ERROR, "Failed to fork process for command: %s", cmd);
         return std::nullopt;
     }
 
@@ -444,7 +444,7 @@ std::optional<pid_t> ConfigManager::ExecProc(const char* cmd) { // no setsid() o
     return pid;
 }
 
-int ConfigManager::Monitor(lua_State* L) {
+int ConfigManager::monitor(lua_State* L) {
     if (!lua_istable(L, 1)) {
         return luaL_error(L, "feather.monitor expects a table");
     }
@@ -464,7 +464,7 @@ int ConfigManager::Monitor(lua_State* L) {
         return luaL_error(L, "feather.monitor: 'name' must be a string");
     }
 
-    config.name = lua_tostring(L, -1);
+    config.m_name = lua_tostring(L, -1);
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "mode");
@@ -502,20 +502,20 @@ int ConfigManager::Monitor(lua_State* L) {
         return luaL_error(L, "feather.monitor: mode refresh must be greater than 0");
     }
 
-    config.width   = width;
-    config.height  = height;
-    config.refresh = refresh;
+    config.m_width   = width;
+    config.m_height  = height;
+    config.m_refresh = refresh;
 
-    Logger::Log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3f", config.name.c_str(), config.width, config.height, config.refresh);
+    Logger::log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3f", config.m_name.c_str(), config.m_width, config.m_height, config.m_refresh);
 
     self->m_monitorConfigs.push_back(std::move(config));
 
     return 0;
 }
 
-const MonitorConfig* ConfigManager::GetMonitorConfig(const std::string& name) const {
-    for (const MonitorConfig& config : m_monitorConfigs) {
-        if (config.name == name) {
+MonitorConfig* ConfigManager::getMonitorConfig(const std::string& name) {
+    for (MonitorConfig& config : m_monitorConfigs) {
+        if (config.m_name == name) {
             return &config;
         }
     }
@@ -523,22 +523,80 @@ const MonitorConfig* ConfigManager::GetMonitorConfig(const std::string& name) co
     return nullptr;
 }
 
-void ConfigManager::RegisterFeatherAPI() {
+DeviceRuleConfig* ConfigManager::getDeviceRuleConfig(const std::string& name) {
+    for (DeviceRuleConfig& config : m_deviceRuleConfigs) {
+        if (config.m_deviceName == name) {
+            return &config;
+        }
+    }
+
+    return nullptr;
+}
+
+int ConfigManager::deviceRule(lua_State* L) {
+    if (!lua_istable(L, 2)) {
+        return luaL_error(L, "feather.devicerule expects a table");
+    }
+
+    ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+
+    if (!self) {
+        return luaL_error(L, "ConfigManager missing!");
+    }
+
+    const char* deviceName = lua_tostring(L, 1);
+
+    if (!deviceName) {
+        return luaL_error(L, "feather.devicerule expects a device name");
+    }
+
+    DeviceRuleConfig config;
+
+    lua_getfield(L, 2, "layout");
+    std::string layout = lua_isnil(L, -1) ? self->getString("input.keyboard.layout") : luaL_checkstring(L, -1);
+
+    lua_pop(L, 1);
+
+    lua_getfield(L, 2, "repeat_rate");
+    int32_t repeatRate = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_rate") : static_cast<int32_t>(luaL_checkinteger(L, -1));
+
+    lua_pop(L, 1);
+
+    lua_getfield(L, 2, "repeat_delay");
+    int32_t repeatDelay = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_delay") : static_cast<int32_t>(luaL_checkinteger(L, -1));
+
+    lua_pop(L, 1);
+
+    config.m_deviceName  = deviceName;
+    config.m_layout      = layout;
+    config.m_repeatRate  = repeatRate;
+    config.m_repeatDelay = repeatDelay;
+
+    self->m_deviceRuleConfigs.push_back(std::move(config));
+
+    return 0;
+}
+
+void ConfigManager::registerFeatherAPI() {
     lua_newtable(m_state);
 
     int featherIndex = lua_absindex(m_state, -1);
 
     for (const auto& [name, tree] : m_rootTree->m_trees) {
-        RegisterTree(m_state, tree.get());
+        registerTree(m_state, tree.get());
         lua_setfield(m_state, featherIndex, name.c_str());
     }
 
     lua_pushlightuserdata(m_state, this);
-    lua_pushcclosure(m_state, Monitor, 1);
+    lua_pushcclosure(m_state, monitor, 1);
     lua_setfield(m_state, featherIndex, "monitor");
 
     lua_pushlightuserdata(m_state, this);
-    lua_pushcclosure(m_state, Exec, 1);
+    lua_pushcclosure(m_state, deviceRule, 1);
+    lua_setfield(m_state, featherIndex, "devicerule");
+
+    lua_pushlightuserdata(m_state, this);
+    lua_pushcclosure(m_state, exec, 1);
     lua_setfield(m_state, featherIndex, "exec");
 
     lua_setglobal(m_state, "feather");

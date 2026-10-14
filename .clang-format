@@ -22,7 +22,9 @@ AlignConsecutiveMacros:
 IndentCaseLabels: true
 
 AllowShortFunctionsOnASingleLine: Empty
+
 AllowShortBlocksOnASingleLine:    Never
+AllowShortLambdasOnASingleLine:   None
 
 BinPackArguments:  true
 BinPackParameters: true

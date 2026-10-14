@@ -1,17 +1,17 @@
 #include "Listener.hpp"
 
 Listener::Listener() : m_owner(nullptr), m_callback(nullptr) {
-    m_listener.notify = &Listener::Notify;
+    m_listener.notify = &Listener::notify;
     wl_list_init(&m_listener.link);
 }
 
 Listener::~Listener() {
-    Remove();
+    disconnect();
 }
 
-void Listener::Init(wl_signal* signal, void* owner, Callback callback) {
-    if (IsConnected()) {
-        Remove();
+void Listener::connect(wl_signal* signal, void* owner, Callback callback) {
+    if (isConnected()) {
+        disconnect();
     }
 
     m_owner    = owner;
@@ -20,8 +20,8 @@ void Listener::Init(wl_signal* signal, void* owner, Callback callback) {
     wl_signal_add(signal, &m_listener);
 }
 
-void Listener::Remove() {
-    if (!IsConnected()) {
+void Listener::disconnect() {
+    if (!isConnected()) {
         return;
     }
 
@@ -29,11 +29,11 @@ void Listener::Remove() {
     wl_list_init(&m_listener.link);
 }
 
-bool Listener::IsConnected() const {
+bool Listener::isConnected() const {
     return !wl_list_empty(&m_listener.link);
 }
 
-void Listener::Notify(wl_listener* listener, void* data) {
+void Listener::notify(wl_listener* listener, void* data) {
     Listener* wrapper = wl_container_of(listener, wrapper, m_listener);
     wrapper->m_callback(wrapper->m_owner, data);
 }

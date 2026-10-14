@@ -3,66 +3,30 @@
 #include "../config/ConfigManager.hpp"
 #include "../include/Defines.hpp"
 
-#include "./classes/Listener.hpp"
-#include "./handlers/InputHandler.hpp"
-#include "./layout/LayoutManager.hpp"
+#include "handlers/InputHandler.hpp"
+#include "layout/LayoutManager.hpp"
+#include "listener/Listener.hpp"
 
-struct Monitor {
-    wlr_output* m_output;
-
-    Listener    m_frame;
-    Listener    m_requestState;
-    Listener    m_destroy;
-};
-
-struct Keyboard {
-    wlr_keyboard* m_keyboard;
-
-    Listener      m_modifiers;
-    Listener      m_key;
-    Listener      m_destroy;
-};
-
-struct Pointer {
-    wlr_input_device* m_device;
-
-    Listener          m_destroy;
-};
-
-enum CursorMode {
-    CURSOR_PASSTHROUGH,
-    CURSOR_MOVE,
-    CURSOR_RESIZE,
-};
-
-struct Window {
-    wlr_xdg_toplevel* m_xdgToplevel;
-    wlr_scene_tree*   m_sceneTree;
-
-    Listener          m_map;
-    Listener          m_unmap;
-    Listener          m_commit;
-    Listener          m_destroy;
-    Listener          m_requestMove;
-    Listener          m_requestResize;
-    Listener          m_requestMaximize;
-    Listener          m_requestFullscreen;
-};
+#include "classes/Keyboard.hpp"
+#include "classes/KeyboardGroup.hpp"
+#include "classes/Monitor.hpp"
+#include "classes/Pointer.hpp"
+#include "classes/Window.hpp"
 
 class Feather {
   public:
     Feather();
     ~Feather();
 
-    bool                                   Initialize();
-    void                                   Run();
+    bool                                   initialize();
+    void                                   run();
 
-    void                                   Stop();
-    void                                   Cleanup();
+    void                                   stop();
+    void                                   cleanup();
 
-    void                                   CreateXWayland();
-    void                                   DestroyXWayland();
-    void                                   SetXWaylandEnv();
+    void                                   createXWayland();
+    void                                   destroyXWayland();
+    void                                   setXWaylandEnv();
 
     wl_display*                            m_display;
     wl_event_loop*                         m_eventLoop;
@@ -96,12 +60,14 @@ class Feather {
     std::unique_ptr<InputHandler>          m_InputHandler;
     std::unique_ptr<LayoutManager>         m_LayoutManager;
 
+    std::unique_ptr<KeyboardGroup>         m_keyboardGroup;
+
     bool                                   m_cleaningUp;
 
-    Window*                                FindWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy);
+    Window*                                findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy);
 
-    void                                   FocusWindow(Window* window);
-    void                                   CloseWindow(Window* window);
+    void                                   focusWindow(Window* window);
+    void                                   closeWindow(Window* window);
 
     Window*                                m_focusedWindow;
 
@@ -110,7 +76,11 @@ class Feather {
     std::vector<std::unique_ptr<Monitor>>  m_outputs;
     std::vector<std::unique_ptr<Window>>   m_windows;
     std::vector<std::unique_ptr<Pointer>>  m_pointers;
-    std::vector<std::unique_ptr<Keyboard>> m_keyboards;
+    std::vector<std::unique_ptr<Keyboard>> m_keyboards; // only for standalone keyboards not managed by the keyboard group
+
+    template <typename T> void             removeFromVector(std::vector<std::unique_ptr<T>>& vector, T* ptr) {
+        erasePtr(vector, ptr);
+    }
 
     WLLISTENER(m_newOutput);
     WLLISTENER(m_newWindow);

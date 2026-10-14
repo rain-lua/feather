@@ -2,20 +2,17 @@
 
 #include "../debug/Logger.hpp"
 
-#include "./hooks/Devices.hpp"
-#include "./hooks/Monitors.hpp"
-#include "./hooks/Windows.hpp"
-
-#include "./misc/Misc.hpp"
+#include "handlers/InputHandler.hpp"
+#include "misc/Misc.hpp"
 
 #include <signal.h>
 #include <stdexcept>
 
-static int HandleSignal(int sig, void* data) {
-    Logger::Log(LogLevel::INFO, "Received signal %d (%s)", sig, strsignal(sig));
+static int handleSignal(int sig, void* data) {
+    Logger::log(LogLevel::INFO, "Received signal %d (%s)", sig, strsignal(sig));
 
     if (sig == SIGINT || sig == SIGTERM) {
-        g_Feather->Stop();
+        g_Feather->stop();
     }
 
     return 0;
@@ -43,8 +40,8 @@ Feather::Feather() {
 
     wlr_renderer_init_wl_display(m_renderer, m_display);
 
-    m_sigIntSource      = wl_event_loop_add_signal(m_eventLoop, SIGINT, HandleSignal, nullptr);
-    m_sigTermSource     = wl_event_loop_add_signal(m_eventLoop, SIGTERM, HandleSignal, nullptr);
+    m_sigIntSource      = wl_event_loop_add_signal(m_eventLoop, SIGINT, handleSignal, nullptr);
+    m_sigTermSource     = wl_event_loop_add_signal(m_eventLoop, SIGTERM, handleSignal, nullptr);
 
     m_allocator         = wlr_allocator_autocreate(m_backend, m_renderer);
     m_compositor        = wlr_compositor_create(m_display, 5, m_renderer);
@@ -56,7 +53,7 @@ Feather::Feather() {
         throw std::runtime_error("Failed to create allocator!");
     }
 
-    CreateXWayland();
+    createXWayland();
 
     m_scene       = wlr_scene_create();
     m_sceneLayout = wlr_scene_attach_output_layout(m_scene, m_outputLayout);
@@ -76,37 +73,67 @@ Feather::Feather() {
 
 Feather::~Feather() {
     if (!m_cleaningUp) {
-        Cleanup();
+        cleanup();
     }
 }
 
-bool Feather::Initialize() {
+bool Feather::initialize() {
     m_ConfigManager = std::make_unique<ConfigManager>();
     m_InputHandler  = std::make_unique<InputHandler>();
     m_LayoutManager = std::make_unique<LayoutManager>();
 
     m_cursorMode    = CURSOR_PASSTHROUGH;
 
-    AddSignal(&m_backend->events.new_output, &m_newOutput, HandleNewOutput);
+    m_keyboardGroup = std::make_unique<KeyboardGroup>();
 
-    AddSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, HandleNewXDGToplevel);
+    addSignal(&m_backend->events.new_output, &m_newOutput, [](wl_listener* listener, void* data) {
+        g_Feather->m_outputs.emplace(g_Feather->m_outputs.begin(), std::make_unique<Monitor>(static_cast<wlr_output*>(data)));
+    });
 
-    AddSignal(&m_cursor->events.motion, &m_cursorMotion, HandleCursorMotion);
-    AddSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, HandleCursorMotionAbsolute);
-    AddSignal(&m_cursor->events.button, &m_cursorButton, HandleCursorButton);
-    AddSignal(&m_cursor->events.axis, &m_cursorAxis, HandleCursorAxis);
-    AddSignal(&m_cursor->events.frame, &m_cursorFrame, HandleCursorFrame);
+    addSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, [](wl_listener* listener, void* data) {
+        g_Feather->m_windows.emplace(g_Feather->m_windows.begin(), std::make_unique<Window>(static_cast<wlr_xdg_toplevel*>(data)));
+    });
 
-    AddSignal(&m_backend->events.new_input, &m_newInput, HandleNewInput);
+    addSignal(&m_cursor->events.motion, &m_cursorMotion, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onCursorMotion(listener, data);
+    });
 
-    AddSignal(&m_seat->events.request_set_cursor, &m_requestCursor, SeatRequestCursor);
-    AddSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, SeatPointerFocusChange);
-    AddSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, SeatRequestSetSelection);
+    addSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onCursorMotionAbsolute(listener, data);
+    });
+
+    addSignal(&m_cursor->events.button, &m_cursorButton, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onCursorButton(listener, data);
+    });
+
+    addSignal(&m_cursor->events.axis, &m_cursorAxis, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onCursorAxis(listener, data);
+    });
+
+    addSignal(&m_cursor->events.frame, &m_cursorFrame, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onCursorFrame(listener, data);
+    });
+
+    addSignal(&m_backend->events.new_input, &m_newInput, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onNewInput(listener, data);
+    });
+
+    addSignal(&m_seat->events.request_set_cursor, &m_requestCursor, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onRequestCursor(listener, data);
+    });
+
+    addSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onPointerFocusChange(listener, data);
+    });
+
+    addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener* listener, void* data) {
+        g_Feather->m_InputHandler->onRequestSetSelection(listener, data);
+    });
 
     const char* socket = wl_display_add_socket_auto(m_display);
 
     if (!socket) {
-        Logger::Log(LogLevel::CRITICAL, "Failed to ensure wayland display socket!");
+        Logger::log(LogLevel::CRITICAL, "Failed to ensure wayland display socket!");
 
         wlr_backend_destroy(m_backend);
 
@@ -116,10 +143,10 @@ bool Feather::Initialize() {
     setenv("XDG_CURRENT_DESKTOP", "feather", 1);
     setenv("WAYLAND_DISPLAY", socket, 1);
 
-    SetXWaylandEnv();
+    setXWaylandEnv();
 
     if (!wlr_backend_start(m_backend)) {
-        Logger::Log(LogLevel::CRITICAL, "Failed to start backend!");
+        Logger::log(LogLevel::CRITICAL, "Failed to start backend!");
 
         wlr_backend_destroy(m_backend);
         wl_display_destroy(m_display);
@@ -127,30 +154,30 @@ bool Feather::Initialize() {
         return false;
     }
 
-    m_ConfigManager->RunStartupExecs();
+    m_ConfigManager->runStartupExecs();
 
-    Logger::Log(LogLevel::INFO, "========================================");
-    Logger::Log(LogLevel::INFO, " Feather initialized!");
-    Logger::Log(LogLevel::INFO, " socket: %s", socket);
-    Logger::Log(LogLevel::INFO, "========================================");
+    Logger::log(LogLevel::INFO, "========================================");
+    Logger::log(LogLevel::INFO, " Feather initialized!");
+    Logger::log(LogLevel::INFO, " socket: %s", socket);
+    Logger::log(LogLevel::INFO, "========================================");
 
     return true;
 }
 
-void Feather::Run() {
-    Logger::Log(LogLevel::INFO, "Running Feather...");
+void Feather::run() {
+    Logger::log(LogLevel::INFO, "Running Feather...");
 
     wl_display_run(m_display);
 }
 
-void Feather::Stop() {
-    Logger::Log(LogLevel::INFO, "Stopping Feather...");
+void Feather::stop() {
+    Logger::log(LogLevel::INFO, "Stopping Feather...");
 
     wl_display_terminate(m_display);
 }
 
-void Feather::Cleanup() {
-    Logger::Log(LogLevel::INFO, "Exiting Feather...");
+void Feather::cleanup() {
+    Logger::log(LogLevel::INFO, "Exiting Feather...");
 
     if (!m_display) {
         return;
@@ -165,28 +192,30 @@ void Feather::Cleanup() {
 
     wl_display_destroy_clients(m_display);
 
-    RemoveWLList(&m_newWindow.link);
+    removeWLList(&m_newWindow.link);
 
-    RemoveWLList(&m_cursorMotion.link);
-    RemoveWLList(&m_cursorMotionAbsolute.link);
-    RemoveWLList(&m_cursorButton.link);
-    RemoveWLList(&m_cursorAxis.link);
-    RemoveWLList(&m_cursorFrame.link);
+    removeWLList(&m_cursorMotion.link);
+    removeWLList(&m_cursorMotionAbsolute.link);
+    removeWLList(&m_cursorButton.link);
+    removeWLList(&m_cursorAxis.link);
+    removeWLList(&m_cursorFrame.link);
 
-    RemoveWLList(&m_newInput.link);
+    removeWLList(&m_newInput.link);
 
-    RemoveWLList(&m_requestCursor.link);
-    RemoveWLList(&m_pointerFocusChange.link);
-    RemoveWLList(&m_requestSetSelection.link);
+    removeWLList(&m_requestCursor.link);
+    removeWLList(&m_pointerFocusChange.link);
+    removeWLList(&m_requestSetSelection.link);
 
-    RemoveWLList(&m_newOutput.link);
+    removeWLList(&m_newOutput.link);
+
+    m_keyboardGroup = nullptr;
 
     if (m_sigIntSource && m_sigTermSource) {
         wl_event_source_remove(m_sigIntSource);
         wl_event_source_remove(m_sigTermSource);
     }
 
-    DestroyXWayland();
+    destroyXWayland();
 
     m_LayoutManager = nullptr;
     m_InputHandler  = nullptr;
@@ -202,17 +231,17 @@ void Feather::Cleanup() {
     wl_display_destroy(m_display);
 }
 
-void Feather::CreateXWayland() {
+void Feather::createXWayland() {
 #ifdef XWAYLAND
     m_xwayland = wlr_xwayland_create(m_display, m_compositor, true);
 
     if (!m_xwayland) {
-        Logger::Log(LogLevel::WARN, "Failed to create XWayland server!");
+        Logger::log(LogLevel::WARN, "Failed to create XWayland server!");
     }
 #endif
 }
 
-void Feather::DestroyXWayland() {
+void Feather::destroyXWayland() {
 #ifdef XWAYLAND
     if (m_xwayland) {
         wlr_xwayland_destroy(m_xwayland);
@@ -222,7 +251,7 @@ void Feather::DestroyXWayland() {
 #endif
 }
 
-void Feather::SetXWaylandEnv() {
+void Feather::setXWaylandEnv() {
 #ifdef XWAYLAND
     if (m_xwayland) {
         setenv("DISPLAY", m_xwayland->display_name, 1);
@@ -230,7 +259,7 @@ void Feather::SetXWaylandEnv() {
 #endif
 }
 
-Window* Feather::FindWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy) {
+Window* Feather::findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy) {
     wlr_scene_node* node = wlr_scene_node_at(&m_scene->tree.node, lx, ly, sx, sy);
 
     if (node == nullptr || node->type != WLR_SCENE_NODE_BUFFER) {
@@ -255,7 +284,7 @@ Window* Feather::FindWindowAt(double lx, double ly, wlr_surface** surface, doubl
     return static_cast<Window*>(tree->node.data);
 }
 
-void Feather::FocusWindow(Window* window) {
+void Feather::focusWindow(Window* window) {
     if (window == nullptr) {
         return;
     }
@@ -288,7 +317,7 @@ void Feather::FocusWindow(Window* window) {
     }
 }
 
-void Feather::CloseWindow(Window* window) {
+void Feather::closeWindow(Window* window) {
     if (window == nullptr || window->m_xdgToplevel == nullptr) {
         return;
     }

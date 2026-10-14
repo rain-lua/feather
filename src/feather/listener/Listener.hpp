@@ -14,14 +14,14 @@ class Listener {
     Listener&          operator=(const Listener&) = delete;
     Listener&          operator=(Listener&&)      = delete;
 
-    void               Init(wl_signal* signal, void* owner, Callback callback);
+    void               connect(wl_signal* signal, void* owner, Callback callback);
 
-    void               Remove();
+    void               disconnect();
 
-    [[nodiscard]] bool IsConnected() const;
+    [[nodiscard]] bool isConnected() const;
 
   private:
-    static void Notify(wl_listener* listener, void* data);
+    static void notify(wl_listener* listener, void* data);
 
     wl_listener m_listener;
     void*       m_owner;
