@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <fcntl.h>
 #include <lua.hpp>
 #include <memory>
@@ -29,16 +30,24 @@ class Leaf {
     void        setFromLua(lua_State* L, int idx);
 };
 
+class Branch {
+  public:
+    std::unordered_map<std::string, std::unique_ptr<Branch>> m_branches;
+    std::unordered_map<std::string, std::unique_ptr<Leaf>>   m_leaves;
+
+    Branch*                                                  getBranch(const std::string& key);
+    Leaf*                                                    getLeaf(const std::string& key);
+
+    Branch*                                                  addBranch(const std::string& key);
+    Leaf*                                                    addLeaf(const std::string& key, Leaf leaf);
+};
+
 class Tree {
   public:
-    std::unordered_map<std::string, std::unique_ptr<Tree>> m_trees;
-    std::unordered_map<std::string, std::unique_ptr<Leaf>> m_leaves;
+    std::unordered_map<std::string, std::unique_ptr<Branch>> m_branches;
 
-    Tree*                                                  getTree(const std::string& key);
-    Leaf*                                                  getLeaf(const std::string& key);
-
-    Tree*                                                  addTree(const std::string& key);
-    Leaf*                                                  addLeaf(const std::string& key, Leaf leaf);
+    Branch*                                                  getBranch(const std::string& key);
+    Branch*                                                  addBranch(const std::string& key);
 };
 
 struct MonitorConfig {
@@ -52,7 +61,6 @@ struct MonitorConfig {
 
 struct DeviceRuleConfig {
     std::string m_deviceName;
-
     std::string m_layout;
 
     int32_t     m_repeatRate  = 25;
@@ -69,14 +77,13 @@ class ConfigManager {
 
     static int                    monitor(lua_State* L);
     static int                    exec(lua_State* L);
-
     static int                    deviceRule(lua_State* L);
 
-    static int                    treeIndex(lua_State* L);
-    static int                    treeNewIndex(lua_State* L);
-    static int                    configureTree(lua_State* L);
+    static int                    branchIndex(lua_State* L);
+    static int                    branchNewIndex(lua_State* L);
+    static int                    configureBranch(lua_State* L);
 
-    static void                   luaInstructionLimit(lua_State* L, lua_Debug* ar); // so while true do end doesn't halt
+    static void                   luaInstructionLimit(lua_State* L, lua_Debug* ar);
 
     void                          registerFeatherAPI();
 
@@ -101,7 +108,8 @@ class ConfigManager {
     std::string                   m_configPath;
 
     lua_State*                    m_state;
-    std::unique_ptr<Tree>         m_rootTree;
+
+    std::unique_ptr<Tree>         m_tree;
 
     std::vector<std::string>      m_startupExecs;
 
@@ -110,8 +118,8 @@ class ConfigManager {
 
     Leaf* getLeafFromPath(const std::string& path);
 
-    void  parseTable(int index, Tree* node);
+    void  parseTable(int index, Branch* branch);
     void  parseValue(int index, Leaf* leaf);
 
-    void  registerTree(lua_State* L, Tree* tree);
+    void  registerBranch(lua_State* L, Branch* branch);
 };

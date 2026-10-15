@@ -4,6 +4,8 @@
 #include "../misc/Misc.hpp"
 
 KeyboardGroup::KeyboardGroup() {
+    Logger::log(LogLevel::INFO, "--- Creating Keyboard Group ---");
+
     m_wlrGroup       = wlr_keyboard_group_create();
     m_wlrGroup->data = m_wlrGroup;
     m_wlrKeyboard    = &m_wlrGroup->keyboard;
@@ -17,7 +19,7 @@ KeyboardGroup::KeyboardGroup() {
 }
 
 KeyboardGroup::~KeyboardGroup() {
-    Logger::log(LogLevel::INFO, "--- Keyboard %s Disconnected ---", m_wlrKeyboard->base.name); // "--- Keyboard wlr_keyboard_group Disconnected ---"
+    Logger::log(LogLevel::INFO, "--- Destroying Keybord Group ---");
 
     m_key.disconnect();
     m_modifiers.disconnect();

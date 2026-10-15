@@ -25,17 +25,7 @@ void Leaf::setFromLua(lua_State* L, int idx) {
     }
 }
 
-Tree* Tree::getTree(const std::string& key) {
-    std::unordered_map<std::string, std::unique_ptr<Tree>>::iterator it = m_trees.find(key);
-
-    if (it != m_trees.end()) {
-        return it->second.get();
-    }
-
-    return nullptr;
-}
-
-Leaf* Tree::getLeaf(const std::string& key) {
+Leaf* Branch::getLeaf(const std::string& key) {
     std::unordered_map<std::string, std::unique_ptr<Leaf>>::iterator it = m_leaves.find(key);
 
     if (it != m_leaves.end()) {
@@ -45,17 +35,7 @@ Leaf* Tree::getLeaf(const std::string& key) {
     return nullptr;
 }
 
-Tree* Tree::addTree(const std::string& key) {
-    std::unique_ptr<Tree>& ref = m_trees[key];
-
-    if (!ref) {
-        ref = std::make_unique<Tree>();
-    }
-
-    return ref.get();
-}
-
-Leaf* Tree::addLeaf(const std::string& key, Leaf leaf) {
+Leaf* Branch::addLeaf(const std::string& key, Leaf leaf) {
     std::unique_ptr<Leaf>& ref = m_leaves[key];
 
     if (!ref) {
@@ -65,10 +45,50 @@ Leaf* Tree::addLeaf(const std::string& key, Leaf leaf) {
     return ref.get();
 }
 
-ConfigManager::ConfigManager() {
-    m_rootTree = std::make_unique<Tree>();
+Branch* Branch::getBranch(const std::string& key) {
+    std::unordered_map<std::string, std::unique_ptr<Branch>>::iterator it = m_branches.find(key);
 
-    m_state    = luaL_newstate();
+    if (it != m_branches.end()) {
+        return it->second.get();
+    }
+
+    return nullptr;
+}
+
+Branch* Branch::addBranch(const std::string& key) {
+    std::unique_ptr<Branch>& ref = m_branches[key];
+
+    if (!ref) {
+        ref = std::make_unique<Branch>();
+    }
+
+    return ref.get();
+}
+
+Branch* Tree::getBranch(const std::string& key) {
+    std::unordered_map<std::string, std::unique_ptr<Branch>>::iterator it = m_branches.find(key);
+
+    if (it != m_branches.end()) {
+        return it->second.get();
+    }
+
+    return nullptr;
+}
+
+Branch* Tree::addBranch(const std::string& key) {
+    std::unique_ptr<Branch>& ref = m_branches[key];
+
+    if (!ref) {
+        ref = std::make_unique<Branch>();
+    }
+
+    return ref.get();
+}
+
+ConfigManager::ConfigManager() {
+    m_tree  = std::make_unique<Tree>();
+
+    m_state = luaL_newstate();
     luaL_openlibs(m_state);
 
     const char* home = std::getenv("HOME");
@@ -82,11 +102,11 @@ ConfigManager::ConfigManager() {
 
     ensureUserConfigExists();
 
-    Tree* input    = m_rootTree->addTree("input");
-    Tree* layout   = m_rootTree->addTree("layout");
+    Branch* input    = m_tree->addBranch("input");
+    Branch* layout   = m_tree->addBranch("layout");
 
-    Tree* master   = layout->addTree("master");
-    Tree* keyboard = input->addTree("keyboard");
+    Branch* master   = layout->addBranch("master");
+    Branch* keyboard = input->addBranch("keyboard");
 
     keyboard->addLeaf("layout", Leaf(std::string("us")));
     keyboard->addLeaf("repeat_rate", Leaf(25));
@@ -101,7 +121,7 @@ ConfigManager::ConfigManager() {
 }
 
 Tree* ConfigManager::root() {
-    return m_rootTree.get();
+    return m_tree.get();
 }
 
 ConfigManager::~ConfigManager() {
@@ -148,17 +168,17 @@ bool ConfigManager::load(const std::string& path) {
 }
 
 Leaf* ConfigManager::getLeafFromPath(const std::string& path) {
-    Tree*  node  = m_rootTree.get();
+    Branch* branch = nullptr;
 
-    size_t start = 0;
-    size_t end   = 0;
+    size_t  start  = 0;
+    size_t  end    = 0;
 
     while ((end = path.find('.', start)) != std::string::npos) {
         std::string key = path.substr(start, end - start);
 
-        node            = node->getTree(key);
+        branch          = branch ? branch->getBranch(key) : m_tree->getBranch(key);
 
-        if (!node) {
+        if (!branch) {
             Logger::log(LogLevel::ERROR, "Invalid config path: %s", path.c_str());
             return nullptr;
         }
@@ -166,8 +186,13 @@ Leaf* ConfigManager::getLeafFromPath(const std::string& path) {
         start = end + 1;
     }
 
+    if (!branch) {
+        Logger::log(LogLevel::ERROR, "Invalid config path: %s", path.c_str());
+        return nullptr;
+    }
+
     std::string leafKey = path.substr(start);
-    return node->getLeaf(leafKey);
+    return branch->getLeaf(leafKey);
 }
 
 int ConfigManager::getInt(const std::string& path) {
@@ -210,7 +235,7 @@ std::string ConfigManager::getString(const std::string& path) {
     return leaf->m_S;
 }
 
-void ConfigManager::parseTable(int index, Tree* node) {
+void ConfigManager::parseTable(int index, Branch* branch) {
     index = lua_absindex(m_state, index);
 
     lua_pushnil(m_state);
@@ -222,7 +247,7 @@ void ConfigManager::parseTable(int index, Tree* node) {
         }
 
         std::string key  = lua_tostring(m_state, -2);
-        Leaf*       leaf = node->getLeaf(key);
+        Leaf*       leaf = branch->getLeaf(key);
 
         if (leaf) {
             parseValue(-1, leaf);
@@ -230,11 +255,11 @@ void ConfigManager::parseTable(int index, Tree* node) {
             continue;
         }
 
-        Tree* tree = node->getTree(key);
+        Branch* child = branch->getBranch(key);
 
-        if (tree) {
+        if (child) {
             if (lua_istable(m_state, -1)) {
-                parseTable(-1, tree);
+                parseTable(-1, child);
             }
 
             lua_pop(m_state, 1);
@@ -280,18 +305,18 @@ void ConfigManager::ensureUserConfigExists() {
     ofs.write(reinterpret_cast<const char*>(FEATHER_DEFAULT_CONFIG_BYTES), sizeof(FEATHER_DEFAULT_CONFIG_BYTES));
 }
 
-int ConfigManager::treeIndex(lua_State* L) {
-    Tree* tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(1)));
+int ConfigManager::branchIndex(lua_State* L) {
+    Branch* branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(1)));
 
-    if (!tree) {
-        return luaL_error(L, "Config tree missing!");
+    if (!branch) {
+        return luaL_error(L, "Config branch missing!");
     }
 
     const char* key  = luaL_checkstring(L, 2);
-    Leaf*       leaf = tree->getLeaf(key);
+    Leaf*       leaf = branch->getLeaf(key);
 
     if (!leaf) {
-        Tree* child = tree->getTree(key);
+        Branch* child = branch->getBranch(key);
 
         if (!child) {
             return 0;
@@ -299,6 +324,7 @@ int ConfigManager::treeIndex(lua_State* L) {
 
         lua_pushlightuserdata(L, child);
         lua_gettable(L, LUA_REGISTRYINDEX);
+
         return 1;
     }
 
@@ -320,25 +346,24 @@ int ConfigManager::treeIndex(lua_State* L) {
     return 0;
 }
 
-int ConfigManager::treeNewIndex(lua_State* L) {
-    ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+int ConfigManager::branchNewIndex(lua_State* L) {
+    ConfigManager* self   = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+    Branch*        branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(2)));
 
-    Tree*          tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(2)));
-
-    if (!self || !tree) {
-        return luaL_error(L, "Config tree missing!");
+    if (!self || !branch) {
+        return luaL_error(L, "Config branch missing!");
     }
 
     const char* key  = luaL_checkstring(L, 2);
 
-    Leaf*       leaf = tree->getLeaf(key);
+    Leaf*       leaf = branch->getLeaf(key);
 
     if (leaf) {
         leaf->setFromLua(L, 3);
         return 0;
     }
 
-    Tree* child = tree->getTree(key);
+    Branch* child = branch->getBranch(key);
 
     if (child) {
         if (!lua_istable(L, 3)) {
@@ -352,29 +377,29 @@ int ConfigManager::treeNewIndex(lua_State* L) {
     return luaL_error(L, "unknown config key '%s'", key);
 }
 
-int ConfigManager::configureTree(lua_State* L) {
-    ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
-    Tree*          tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(2)));
+int ConfigManager::configureBranch(lua_State* L) {
+    ConfigManager* self   = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+    Branch*        branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(2)));
 
-    if (!self || !tree) {
-        return luaL_error(L, "Config tree missing!");
+    if (!self || !branch) {
+        return luaL_error(L, "Config branch missing!");
     }
 
     if (!lua_istable(L, 2)) {
         return luaL_error(L, "configuration expects a table");
     }
 
-    self->parseTable(lua_absindex(L, 2), tree);
+    self->parseTable(lua_absindex(L, 2), branch);
     return 0;
 }
 
-void ConfigManager::registerTree(lua_State* L, Tree* tree) {
+void ConfigManager::registerBranch(lua_State* L, Branch* branch) {
     lua_newtable(L);
 
     int tableIndex = lua_absindex(L, -1);
 
-    for (const auto& [name, child] : tree->m_trees) {
-        registerTree(L, child.get());
+    for (const auto& [name, child] : branch->m_branches) {
+        registerBranch(L, child.get());
 
         lua_pushlightuserdata(L, child.get());
         lua_pushvalue(L, -2);
@@ -386,17 +411,17 @@ void ConfigManager::registerTree(lua_State* L, Tree* tree) {
     lua_newtable(L);
 
     lua_pushlightuserdata(L, this);
-    lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, configureTree, 2);
+    lua_pushlightuserdata(L, branch);
+    lua_pushcclosure(L, configureBranch, 2);
     lua_setfield(L, -2, "__call");
 
-    lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, treeIndex, 1);
+    lua_pushlightuserdata(L, branch);
+    lua_pushcclosure(L, branchIndex, 1);
     lua_setfield(L, -2, "__index");
 
     lua_pushlightuserdata(L, this);
-    lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, treeNewIndex, 2);
+    lua_pushlightuserdata(L, branch);
+    lua_pushcclosure(L, branchNewIndex, 2);
     lua_setfield(L, -2, "__newindex");
 
     lua_setmetatable(L, tableIndex);
@@ -434,7 +459,7 @@ void ConfigManager::handleExec(const std::string& command) {
     execProc(command.c_str());
 }
 
-std::optional<pid_t> ConfigManager::execProc(const char* cmd) { // no setsid() or setsid()?
+std::optional<pid_t> ConfigManager::execProc(const char* cmd) {
     if (!cmd) {
         Logger::log(LogLevel::ERROR, "ExecProc called with null command");
         return std::nullopt;
@@ -610,8 +635,8 @@ void ConfigManager::registerFeatherAPI() {
 
     int featherIndex = lua_absindex(m_state, -1);
 
-    for (const auto& [name, tree] : m_rootTree->m_trees) {
-        registerTree(m_state, tree.get());
+    for (const auto& [name, branch] : m_tree->m_branches) {
+        registerBranch(m_state, branch.get());
         lua_setfield(m_state, featherIndex, name.c_str());
     }
 

@@ -4,6 +4,8 @@
 #include "../misc/Misc.hpp"
 
 Monitor::Monitor(wlr_output* output) {
+    Logger::log(LogLevel::INFO, "--- New Monitor Connected: %s ---", output->name);
+
     wlr_output_init_render(output, g_Feather->m_allocator, g_Feather->m_renderer);
 
     wlr_output_state state;
@@ -31,7 +33,7 @@ Monitor::Monitor(wlr_output* output) {
                 continue;
             }
 
-            // if the config says 120 hz, but the actual mode is ~119.997 (picks the closest mode to
+            // if the config says 120 hz, but the actual mode is ~119.997 hz (picks the closest mode to
             // what the config says)
 
             int32_t currentDifference = std::abs(candidate->refresh - targetRefreshMhz);

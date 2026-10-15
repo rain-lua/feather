@@ -4,6 +4,8 @@
 #include "../misc/Misc.hpp"
 
 Pointer::Pointer(wlr_input_device* device) {
+    Logger::log(LogLevel::INFO, "--- New Pointer Connected: %s ---", device->name);
+
     m_wlrDevice = device;
 
     m_destroy.connect(&device->events.destroy, this, &Pointer::onDestroy);
