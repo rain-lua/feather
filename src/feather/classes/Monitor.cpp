@@ -78,6 +78,8 @@ Monitor::Monitor(wlr_output* output) {
 }
 
 Monitor::~Monitor() {
+    Logger::log(LogLevel::INFO, "--- Monitor %s Disconnected ---", m_wlrOutput->name);
+
     m_frame.disconnect();
     m_requestState.disconnect();
     m_destroy.disconnect();
@@ -107,8 +109,6 @@ void Monitor::onRequestState(void* owner, void* data) {
 
 void Monitor::onDestroy(void* owner, void* data) {
     Monitor* monitor = static_cast<Monitor*>(owner);
-
-    Logger::log(LogLevel::INFO, "--- Monitor Disconnected ---");
 
     g_Feather->removeFromVector(g_Feather->m_outputs, monitor);
 }

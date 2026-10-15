@@ -188,6 +188,9 @@ void Feather::cleanup() {
     m_windows.clear();
     m_pointers.clear();
     m_keyboards.clear();
+
+    m_keyboardGroup = nullptr;
+
     m_outputs.clear();
 
     wl_display_destroy_clients(m_display);
@@ -207,8 +210,6 @@ void Feather::cleanup() {
     removeWLList(&m_requestSetSelection.link);
 
     removeWLList(&m_newOutput.link);
-
-    m_keyboardGroup = nullptr;
 
     if (m_sigIntSource && m_sigTermSource) {
         wl_event_source_remove(m_sigIntSource);

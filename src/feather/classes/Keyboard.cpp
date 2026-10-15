@@ -16,6 +16,8 @@ Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
 }
 
 Keyboard::~Keyboard() {
+    Logger::log(LogLevel::INFO, "--- Keyboard %s Disconnected ---", m_wlrKeyboard->base.name);
+
     m_destroy.disconnect();
     m_key.disconnect();
     m_modifiers.disconnect();
@@ -64,8 +66,6 @@ void Keyboard::onKey(void* owner, void* data) {
 
 void Keyboard::onDestroy(void* owner, void* data) {
     Keyboard* keyboard = static_cast<Keyboard*>(owner);
-
-    Logger::log(LogLevel::INFO, "--- Keyboard Disconnected ---");
 
     g_Feather->removeFromVector(g_Feather->m_keyboards, keyboard);
 }
