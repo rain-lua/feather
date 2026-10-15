@@ -6,11 +6,7 @@
 Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
     m_wlrKeyboard = wlr_keyboard_from_input_device(device);
 
-    if (rule) {
-        g_Feather->m_InputHandler->applyKeyboardConfig(m_wlrKeyboard, rule);
-    } else {
-        g_Feather->m_InputHandler->applyKeyboardConfig(m_wlrKeyboard);
-    }
+    g_Feather->m_InputHandler->applyKeyboardConfig(m_wlrKeyboard, rule);
 
     m_modifiers.connect(&m_wlrKeyboard->events.modifiers, this, &Keyboard::onMods);
     m_key.connect(&m_wlrKeyboard->events.key, this, &Keyboard::onKey);
