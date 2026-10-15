@@ -69,10 +69,11 @@ void InputHandler::handleNewKeyboard(wlr_input_device* device) {
 
     if (rule) {
         g_Feather->m_keyboards.emplace(g_Feather->m_keyboards.begin(), std::make_unique<Keyboard>(device, rule));
-    } else {
-        wlr_keyboard_set_keymap(keyboard, g_Feather->m_keyboardGroup->m_wlrKeyboard->keymap);
-        wlr_keyboard_group_add_keyboard(g_Feather->m_keyboardGroup->m_wlrGroup, keyboard);
+        return;
     }
+
+    wlr_keyboard_set_keymap(keyboard, g_Feather->m_keyboardGroup->m_wlrKeyboard->keymap);
+    wlr_keyboard_group_add_keyboard(g_Feather->m_keyboardGroup->m_wlrGroup, keyboard);
 }
 
 void InputHandler::handleNewPointer(wlr_input_device* device) {
