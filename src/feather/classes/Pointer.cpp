@@ -12,13 +12,13 @@ Pointer::Pointer(wlr_input_device* device) {
 }
 
 Pointer::~Pointer() {
+    Logger::log(LogLevel::INFO, "--- Pointer %s Disconnected ---", m_wlrDevice->name);
+
     m_destroy.disconnect();
 }
 
 void Pointer::onDestroy(void* owner, void* data) {
     Pointer* pointer = static_cast<Pointer*>(owner);
-
-    Logger::log(LogLevel::INFO, "--- Pointer Disconnected ---");
 
     g_Feather->removeFromVector(g_Feather->m_pointers, pointer);
 }

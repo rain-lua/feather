@@ -17,6 +17,8 @@ KeyboardGroup::KeyboardGroup() {
 }
 
 KeyboardGroup::~KeyboardGroup() {
+    Logger::log(LogLevel::INFO, "--- Keyboard %s Disconnected ---", m_wlrKeyboard->base.name); // "--- Keyboard wlr_keyboard_group Disconnected ---"
+
     m_key.disconnect();
     m_modifiers.disconnect();
 
