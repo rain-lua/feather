@@ -84,8 +84,6 @@ bool Feather::initialize() {
 
     m_cursorMode    = CURSOR_PASSTHROUGH;
 
-    m_keyboardGroup = std::make_unique<KeyboardGroup>();
-
     addSignal(&m_backend->events.new_output, &m_newOutput, [](wl_listener* listener, void* data) {
         g_Feather->m_outputs.emplace(g_Feather->m_outputs.begin(), std::make_unique<Monitor>(static_cast<wlr_output*>(data)));
     });
@@ -129,6 +127,8 @@ bool Feather::initialize() {
     addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener* listener, void* data) {
         g_Feather->m_InputHandler->onRequestSetSelection(listener, data);
     });
+
+    m_keyboardGroup = std::make_unique<KeyboardGroup>();
 
     const char* socket = wl_display_add_socket_auto(m_display);
 

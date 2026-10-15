@@ -4,6 +4,8 @@
 #include "../misc/Misc.hpp"
 
 Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
+    Logger::log(LogLevel::INFO, "--- New Keyboard Connected: %s ---", device->name);
+
     m_wlrKeyboard = wlr_keyboard_from_input_device(device);
 
     g_Feather->m_InputHandler->applyKeyboardConfig(m_wlrKeyboard, rule);

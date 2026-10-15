@@ -9,12 +9,10 @@ void InputHandler::onNewInput(wl_listener* listener, void* data) {
 
     switch (device->type) {
         case WLR_INPUT_DEVICE_KEYBOARD:
-            Logger::log(LogLevel::INFO, "--- New Keyboard Connected: %s ---", device->name);
             g_Feather->m_InputHandler->handleNewKeyboard(device);
             break;
 
         case WLR_INPUT_DEVICE_POINTER:
-            Logger::log(LogLevel::INFO, "--- New Pointer Connected: %s ---", device->name);
             g_Feather->m_InputHandler->handleNewPointer(device);
             break;
 
