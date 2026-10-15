@@ -291,7 +291,15 @@ int ConfigManager::treeIndex(lua_State* L) {
     Leaf*       leaf = tree->getLeaf(key);
 
     if (!leaf) {
-        return 0;
+        Tree* child = tree->getTree(key);
+
+        if (!child) {
+            return 0;
+        }
+
+        lua_pushlightuserdata(L, child);
+        lua_gettable(L, LUA_REGISTRYINDEX);
+        return 1;
     }
 
     switch (leaf->m_type) {
@@ -313,21 +321,35 @@ int ConfigManager::treeIndex(lua_State* L) {
 }
 
 int ConfigManager::treeNewIndex(lua_State* L) {
-    Tree* tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(1)));
+    ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
 
-    if (!tree) {
+    Tree*          tree = static_cast<Tree*>(lua_touserdata(L, lua_upvalueindex(2)));
+
+    if (!self || !tree) {
         return luaL_error(L, "Config tree missing!");
     }
 
     const char* key  = luaL_checkstring(L, 2);
+
     Leaf*       leaf = tree->getLeaf(key);
 
-    if (!leaf) {
-        return luaL_error(L, "unknown config key '%s'", key);
+    if (leaf) {
+        leaf->setFromLua(L, 3);
+        return 0;
     }
 
-    leaf->setFromLua(L, 3);
-    return 0;
+    Tree* child = tree->getTree(key);
+
+    if (child) {
+        if (!lua_istable(L, 3)) {
+            return luaL_error(L, "config section '%s' expects a table", key);
+        }
+
+        self->parseTable(3, child);
+        return 0;
+    }
+
+    return luaL_error(L, "unknown config key '%s'", key);
 }
 
 int ConfigManager::configureTree(lua_State* L) {
@@ -353,7 +375,12 @@ void ConfigManager::registerTree(lua_State* L, Tree* tree) {
 
     for (const auto& [name, child] : tree->m_trees) {
         registerTree(L, child.get());
-        lua_setfield(L, tableIndex, name.c_str());
+
+        lua_pushlightuserdata(L, child.get());
+        lua_pushvalue(L, -2);
+        lua_settable(L, LUA_REGISTRYINDEX);
+
+        lua_pop(L, 1);
     }
 
     lua_newtable(L);
@@ -367,8 +394,9 @@ void ConfigManager::registerTree(lua_State* L, Tree* tree) {
     lua_pushcclosure(L, treeIndex, 1);
     lua_setfield(L, -2, "__index");
 
+    lua_pushlightuserdata(L, this);
     lua_pushlightuserdata(L, tree);
-    lua_pushcclosure(L, treeNewIndex, 1);
+    lua_pushcclosure(L, treeNewIndex, 2);
     lua_setfield(L, -2, "__newindex");
 
     lua_setmetatable(L, tableIndex);
