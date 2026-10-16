@@ -51,7 +51,7 @@ class Tree {
 };
 
 struct MonitorConfig {
-    std::string m_name;
+    std::string m_outputName;
 
     int32_t     m_width   = 0;
     int32_t     m_height  = 0;
@@ -79,8 +79,6 @@ class ConfigManager {
     static int                    exec(lua_State* L);
     static int                    deviceRule(lua_State* L);
 
-    static int                    branchIndex(lua_State* L);
-    static int                    branchNewIndex(lua_State* L);
     static int                    configureBranch(lua_State* L);
 
     static void                   luaInstructionLimit(lua_State* L, lua_Debug* ar);
@@ -120,6 +118,4 @@ class ConfigManager {
 
     void  parseTable(int index, Branch* branch);
     void  parseValue(int index, Leaf* leaf);
-
-    void  registerBranch(lua_State* L, Branch* branch);
 };

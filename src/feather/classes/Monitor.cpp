@@ -20,7 +20,7 @@ Monitor::Monitor(wlr_output* output) {
     if (!config) {
         Logger::log(LogLevel::WARN, "No monitor config found for %s, using preferred mode", output->name);
     } else {
-        Logger::log(LogLevel::INFO, "Found config for %s: %dx%d@%.3f", config->m_name.c_str(), config->m_width, config->m_height, config->m_refresh);
+        Logger::log(LogLevel::INFO, "Found config for %s: %dx%d@%.3f", config->m_outputName.c_str(), config->m_width, config->m_height, config->m_refresh);
 
         wlr_output_mode* candidate;
 
