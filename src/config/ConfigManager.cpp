@@ -305,126 +305,19 @@ void ConfigManager::ensureUserConfigExists() {
     ofs.write(reinterpret_cast<const char*>(FEATHER_DEFAULT_CONFIG_BYTES), sizeof(FEATHER_DEFAULT_CONFIG_BYTES));
 }
 
-int ConfigManager::branchIndex(lua_State* L) {
-    Branch* branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(1)));
-
-    if (!branch) {
-        return luaL_error(L, "Config branch missing!");
-    }
-
-    const char* key  = luaL_checkstring(L, 2);
-    Leaf*       leaf = branch->getLeaf(key);
-
-    if (!leaf) {
-        Branch* child = branch->getBranch(key);
-
-        if (!child) {
-            return 0;
-        }
-
-        lua_pushlightuserdata(L, child);
-        lua_gettable(L, LUA_REGISTRYINDEX);
-
-        return 1;
-    }
-
-    switch (leaf->m_type) {
-        case Leaf::INT:
-            lua_pushinteger(L, leaf->m_I);
-            return 1;
-        case Leaf::FLOAT:
-            lua_pushnumber(L, leaf->m_F);
-            return 1;
-        case Leaf::BOOL:
-            lua_pushboolean(L, leaf->m_B);
-            return 1;
-        case Leaf::STRING:
-            lua_pushstring(L, leaf->m_S.c_str());
-            return 1;
-    }
-
-    return 0;
-}
-
-int ConfigManager::branchNewIndex(lua_State* L) {
-    ConfigManager* self   = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
-    Branch*        branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(2)));
-
-    if (!self || !branch) {
-        return luaL_error(L, "Config branch missing!");
-    }
-
-    const char* key  = luaL_checkstring(L, 2);
-
-    Leaf*       leaf = branch->getLeaf(key);
-
-    if (leaf) {
-        leaf->setFromLua(L, 3);
-        return 0;
-    }
-
-    Branch* child = branch->getBranch(key);
-
-    if (child) {
-        if (!lua_istable(L, 3)) {
-            return luaL_error(L, "config section '%s' expects a table", key);
-        }
-
-        self->parseTable(3, child);
-        return 0;
-    }
-
-    return luaL_error(L, "unknown config key '%s'", key);
-}
-
 int ConfigManager::configureBranch(lua_State* L) {
     ConfigManager* self   = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+
     Branch*        branch = static_cast<Branch*>(lua_touserdata(L, lua_upvalueindex(2)));
 
     if (!self || !branch) {
         return luaL_error(L, "Config branch missing!");
     }
 
-    if (!lua_istable(L, 2)) {
-        return luaL_error(L, "configuration expects a table");
-    }
+    luaL_checktype(L, 1, LUA_TTABLE);
 
-    self->parseTable(lua_absindex(L, 2), branch);
+    self->parseTable(1, branch);
     return 0;
-}
-
-void ConfigManager::registerBranch(lua_State* L, Branch* branch) {
-    lua_newtable(L);
-
-    int tableIndex = lua_absindex(L, -1);
-
-    for (const auto& [name, child] : branch->m_branches) {
-        registerBranch(L, child.get());
-
-        lua_pushlightuserdata(L, child.get());
-        lua_pushvalue(L, -2);
-        lua_settable(L, LUA_REGISTRYINDEX);
-
-        lua_pop(L, 1);
-    }
-
-    lua_newtable(L);
-
-    lua_pushlightuserdata(L, this);
-    lua_pushlightuserdata(L, branch);
-    lua_pushcclosure(L, configureBranch, 2);
-    lua_setfield(L, -2, "__call");
-
-    lua_pushlightuserdata(L, branch);
-    lua_pushcclosure(L, branchIndex, 1);
-    lua_setfield(L, -2, "__index");
-
-    lua_pushlightuserdata(L, this);
-    lua_pushlightuserdata(L, branch);
-    lua_pushcclosure(L, branchNewIndex, 2);
-    lua_setfield(L, -2, "__newindex");
-
-    lua_setmetatable(L, tableIndex);
 }
 
 void ConfigManager::luaInstructionLimit(lua_State* L, lua_Debug*) {
@@ -510,19 +403,29 @@ int ConfigManager::monitor(lua_State* L) {
 
     MonitorConfig config;
 
-    lua_getfield(L, 1, "name");
+    lua_getfield(L, 1, "output");
 
-    if (!lua_isstring(L, -1)) {
+    if (lua_isnil(L, -1)) {
         lua_pop(L, 1);
-        return luaL_error(L, "feather.monitor: 'name' must be a string");
+        return luaL_error(L, "feather.monitor: missing required field 'output'");
     }
 
-    config.m_name = lua_tostring(L, -1);
+    if (lua_type(L, -1) != LUA_TSTRING) {
+        lua_pop(L, 1);
+        return luaL_error(L, "feather.monitor: 'output' must be a string");
+    }
+
+    config.m_outputName = lua_tostring(L, -1);
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "mode");
 
-    if (!lua_isstring(L, -1)) {
+    if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        return luaL_error(L, "feather.monitor: missing required field 'mode'");
+    }
+
+    if (lua_type(L, -1) != LUA_TSTRING) {
         lua_pop(L, 1);
 
         return luaL_error(L, "feather.monitor: 'mode' must be a string like \"1920x1080@120\"");
@@ -559,7 +462,7 @@ int ConfigManager::monitor(lua_State* L) {
     config.m_height  = height;
     config.m_refresh = refresh;
 
-    Logger::log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3f", config.m_name.c_str(), config.m_width, config.m_height, config.m_refresh);
+    Logger::log(LogLevel::INFO, "Registered monitor config: %s %dx%d@%.3f", config.m_outputName.c_str(), config.m_width, config.m_height, config.m_refresh);
 
     self->m_monitorConfigs.push_back(std::move(config));
 
@@ -568,7 +471,7 @@ int ConfigManager::monitor(lua_State* L) {
 
 MonitorConfig* ConfigManager::getMonitorConfig(const std::string& name) {
     for (MonitorConfig& config : m_monitorConfigs) {
-        if (config.m_name == name) {
+        if (config.m_outputName == name) {
             return &config;
         }
     }
@@ -587,7 +490,7 @@ DeviceRuleConfig* ConfigManager::getDeviceRuleConfig(const std::string& name) {
 }
 
 int ConfigManager::deviceRule(lua_State* L) {
-    if (!lua_istable(L, 2)) {
+    if (!lua_istable(L, 1)) {
         return luaL_error(L, "feather.devicerule expects a table");
     }
 
@@ -597,33 +500,24 @@ int ConfigManager::deviceRule(lua_State* L) {
         return luaL_error(L, "ConfigManager missing!");
     }
 
-    const char* deviceName = lua_tostring(L, 1);
-
-    if (!deviceName) {
-        return luaL_error(L, "feather.devicerule expects a device name");
-    }
-
     DeviceRuleConfig config;
 
-    lua_getfield(L, 2, "layout");
-    std::string layout = lua_isnil(L, -1) ? self->getString("input.keyboard.layout") : luaL_checkstring(L, -1);
-
+    lua_getfield(L, 1, "name");
+    const char* deviceName = luaL_checkstring(L, -1);
+    config.m_deviceName    = deviceName;
     lua_pop(L, 1);
 
-    lua_getfield(L, 2, "repeat_rate");
-    int32_t repeatRate = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_rate") : static_cast<int32_t>(luaL_checkinteger(L, -1));
-
+    lua_getfield(L, 1, "layout");
+    config.m_layout = lua_isnil(L, -1) ? self->getString("input.keyboard.layout") : luaL_checkstring(L, -1);
     lua_pop(L, 1);
 
-    lua_getfield(L, 2, "repeat_delay");
-    int32_t repeatDelay = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_delay") : static_cast<int32_t>(luaL_checkinteger(L, -1));
-
+    lua_getfield(L, 1, "repeat_rate");
+    config.m_repeatRate = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_rate") : static_cast<int32_t>(luaL_checkinteger(L, -1));
     lua_pop(L, 1);
 
-    config.m_deviceName  = deviceName;
-    config.m_layout      = layout;
-    config.m_repeatRate  = repeatRate;
-    config.m_repeatDelay = repeatDelay;
+    lua_getfield(L, 1, "repeat_delay");
+    config.m_repeatDelay = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_delay") : static_cast<int32_t>(luaL_checkinteger(L, -1));
+    lua_pop(L, 1);
 
     self->m_deviceRuleConfigs.push_back(std::move(config));
 
@@ -633,10 +527,13 @@ int ConfigManager::deviceRule(lua_State* L) {
 void ConfigManager::registerFeatherAPI() {
     lua_newtable(m_state);
 
-    int featherIndex = lua_absindex(m_state, -1);
+    const int featherIndex = lua_absindex(m_state, -1);
 
     for (const auto& [name, branch] : m_tree->m_branches) {
-        registerBranch(m_state, branch.get());
+        lua_pushlightuserdata(m_state, this);
+        lua_pushlightuserdata(m_state, branch.get());
+
+        lua_pushcclosure(m_state, configureBranch, 2);
         lua_setfield(m_state, featherIndex, name.c_str());
     }
 
