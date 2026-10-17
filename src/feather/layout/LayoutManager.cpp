@@ -9,6 +9,13 @@ LayoutManager::LayoutManager() {
     m_masterFact = g_Feather->m_ConfigManager->getFloat("layout.master.factor");
 }
 
+void LayoutManager::reloadConfig() {
+    m_layout = g_Feather->m_ConfigManager->getString("layout.mode");
+    m_masterFact = g_Feather->m_ConfigManager->getFloat("layout.master.factor");
+
+    tile();
+}
+
 void LayoutManager::tile() {
     if (g_Feather->m_windows.empty()) {
         return;

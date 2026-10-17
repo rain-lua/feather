@@ -1,6 +1,7 @@
 #include "ConfigManager.hpp"
 
 #include "../debug/Logger.hpp"
+#include "../feather/Feather.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -22,6 +23,42 @@ void Leaf::setFromLua(lua_State* L, int idx) {
         case STRING:
             m_S = lua_tostring(L, idx) ? lua_tostring(L, idx) : "";
             break;
+    }
+}
+
+void Leaf::reset() {
+    switch (m_type) {
+        case INT:
+            m_I = m_defaultI;
+            break;
+
+        case FLOAT:
+            m_F = m_defaultF;
+            break;
+
+        case BOOL:
+            m_B = m_defaultB;
+            break;
+
+        case STRING:
+            m_S = m_defaultS;
+            break;
+    }
+}
+
+void Branch::reset() {
+    for (auto& [key, leaf] : m_leaves) {
+        leaf->reset();
+    }
+
+    for (auto& [key, branch] : m_branches) {
+        branch->reset();
+    }
+}
+
+void Tree::reset() {
+    for (auto& [key, branch] : m_branches) {
+        branch->reset();
     }
 }
 
@@ -86,10 +123,7 @@ Branch* Tree::addBranch(const std::string& key) {
 }
 
 ConfigManager::ConfigManager() {
-    m_tree  = std::make_unique<Tree>();
-
-    m_state = luaL_newstate();
-    luaL_openlibs(m_state);
+    m_tree           = std::make_unique<Tree>();
 
     const char* home = std::getenv("HOME");
 
@@ -115,13 +149,7 @@ ConfigManager::ConfigManager() {
     layout->addLeaf("mode", Leaf(std::string("master")));
     master->addLeaf("factor", Leaf(0.5f));
 
-    registerFeatherAPI();
-
-    load(m_configPath);
-}
-
-Tree* ConfigManager::root() {
-    return m_tree.get();
+    load();
 }
 
 ConfigManager::~ConfigManager() {
@@ -132,7 +160,52 @@ ConfigManager::~ConfigManager() {
     }
 }
 
-bool ConfigManager::load(const std::string& path) {
+void ConfigManager::load() {
+    if (!recreateLuaState()) {
+        return;
+    }
+
+    if (!executeConfig(m_configPath)) {
+        return;
+    }
+}
+
+Tree* ConfigManager::root() {
+    return m_tree.get();
+}
+
+void ConfigManager::reset() {
+    m_tree->reset();
+
+    m_monitorConfigs.clear();
+    m_deviceRuleConfigs.clear();
+    m_startupExecs.clear();
+}
+
+bool ConfigManager::reload() {
+    Logger::log(LogLevel::INFO, "Reloading config...");
+
+    // first, we reset to defaults
+    reset();
+
+    // then we run this shit
+    if (!recreateLuaState()) {
+        return false;
+    }
+
+    if (!executeConfig(m_configPath)) {
+        return false;
+    }
+
+    // todo: apply new settings to input handler
+    // also monitors n other
+
+    g_Feather->m_LayoutManager->reloadConfig();
+
+    return true;
+}
+
+bool ConfigManager::executeConfig(const std::string& path) {
     Logger::log(LogLevel::INFO, "Loading config: %s", path.c_str());
 
     m_startupExecs.clear();
@@ -164,6 +237,25 @@ bool ConfigManager::load(const std::string& path) {
     }
 
     Logger::log(LogLevel::INFO, "Config loaded successfully");
+    return true;
+}
+
+bool ConfigManager::recreateLuaState() {
+    if (m_state) {
+        lua_close(m_state);
+        m_state = nullptr;
+    }
+
+    m_state = luaL_newstate();
+
+    if (!m_state) {
+        Logger::log(LogLevel::ERROR, "Failed to create Lua state");
+        return false;
+    }
+
+    luaL_openlibs(m_state);
+    registerFeatherAPI();
+
     return true;
 }
 
@@ -335,12 +427,31 @@ int ConfigManager::exec(lua_State* L) {
     return 0;
 }
 
+int ConfigManager::execOnce(lua_State* L) {
+    ConfigManager* self = static_cast<ConfigManager*>(lua_touserdata(L, lua_upvalueindex(1)));
+
+    if (!self) {
+        return luaL_error(L, "ConfigManager missing!");
+    }
+
+    self->handleExecOnce(luaL_checkstring(L, 1));
+    return 0;
+}
+
 void ConfigManager::runStartupExecs() {
     for (const std::string& command : m_startupExecs) {
         execProc(command.c_str());
     }
 
     m_startupExecs.clear();
+}
+
+void ConfigManager::handleExecOnce(const std::string& command) {
+    if (!m_firstLoad) {
+        return;
+    }
+
+    m_startupExecs.emplace_back(command);
 }
 
 void ConfigManager::handleExec(const std::string& command) {
@@ -548,6 +659,10 @@ void ConfigManager::registerFeatherAPI() {
     lua_pushlightuserdata(m_state, this);
     lua_pushcclosure(m_state, exec, 1);
     lua_setfield(m_state, featherIndex, "exec");
+
+    lua_pushlightuserdata(m_state, this);
+    lua_pushcclosure(m_state, execOnce, 1);
+    lua_setfield(m_state, featherIndex, "execonce");
 
     lua_setglobal(m_state, "feather");
 }
