@@ -163,6 +163,10 @@ bool InputHandler::handleKeybinding(xkb_keysym_t sym, uint32_t mods) {
             case XKB_KEY_Escape:
                 g_Feather->stop();
                 return true;
+            
+            case XKB_KEY_r:
+                 g_Feather->m_ConfigManager->reload();
+                 return true;
 
             default:
                 break;
