@@ -1,14 +1,15 @@
 #include "Keyboard.hpp"
-#include "../../debug/Logger.hpp"
-#include "../Feather.hpp"
-#include "../misc/Misc.hpp"
+
+#include "../../../debug/Logger.hpp"
+#include "../../Feather.hpp"
+#include "../../misc/Misc.hpp"
 
 Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
     Logger::log(LogLevel::INFO, "--- New Keyboard Connected: %s ---", device->name);
 
     m_wlrKeyboard = wlr_keyboard_from_input_device(device);
 
-    g_Feather->m_InputHandler->applyKeyboardConfig(m_wlrKeyboard, rule);
+    g_Feather->m_InputManager->applyKeyboardConfig(this, rule);
 
     m_modifiers.connect(&m_wlrKeyboard->events.modifiers, this, &Keyboard::onMods);
     m_key.connect(&m_wlrKeyboard->events.key, this, &Keyboard::onKey);
@@ -50,7 +51,7 @@ void Keyboard::onKey(void* owner, void* data) {
     if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
         for (int i = 0; i < nsyms; i++) {
             if (!handled) {
-                handled = g_Feather->m_InputHandler->handleKeybinding(syms[i], mods);
+                handled = g_Feather->m_InputManager->handleKeybinding(syms[i], mods);
             }
 
             if (handled) {
@@ -69,5 +70,5 @@ void Keyboard::onKey(void* owner, void* data) {
 void Keyboard::onDestroy(void* owner, void* data) {
     Keyboard* keyboard = static_cast<Keyboard*>(owner);
 
-    g_Feather->removeFromVector(g_Feather->m_keyboards, keyboard);
+    g_Feather->removeFromVector(g_Feather->m_InputManager->m_keyboards, keyboard);
 }

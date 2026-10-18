@@ -1,8 +1,8 @@
 #pragma once
 
-#include "../../config/ConfigManager.hpp"
-#include "../../include/Defines.hpp"
-#include "../listener/Listener.hpp"
+#include "../../../config/ConfigManager.hpp"
+#include "../../../include/Defines.hpp"
+#include "../../listener/Listener.hpp"
 
 class Keyboard {
   public:

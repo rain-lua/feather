@@ -12,10 +12,10 @@
 void Leaf::setFromLua(lua_State* L, int idx) {
     switch (m_type) {
         case INT:
-            m_I = (int)lua_tointeger(L, idx);
+            m_I = static_cast<int>(lua_tointeger(L, idx));
             break;
         case FLOAT:
-            m_F = (float)lua_tonumber(L, idx);
+            m_F = static_cast<float>(lua_tonumber(L, idx));
             break;
         case BOOL:
             m_B = lua_toboolean(L, idx);
@@ -142,7 +142,12 @@ ConfigManager::ConfigManager() {
     Branch* master   = layout->addBranch("master");
     Branch* keyboard = input->addBranch("keyboard");
 
+    keyboard->addLeaf("rules", Leaf(std::string("")));
+    keyboard->addLeaf("model", Leaf(std::string("")));
     keyboard->addLeaf("layout", Leaf(std::string("us")));
+    keyboard->addLeaf("variant", Leaf(std::string("")));
+    keyboard->addLeaf("options", Leaf(std::string("")));
+
     keyboard->addLeaf("repeat_rate", Leaf(25));
     keyboard->addLeaf("repeat_delay", Leaf(600));
 
@@ -197,7 +202,7 @@ bool ConfigManager::reload() {
         return false;
     }
 
-    // todo: apply new settings to input handler
+    // todo: apply new settings to input manager
     // also monitors n other
 
     g_Feather->m_LayoutManager->reloadConfig();
@@ -325,6 +330,46 @@ std::string ConfigManager::getString(const std::string& path) {
     }
 
     return leaf->m_S;
+}
+
+int ConfigManager::getDefaultInt(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
+
+    if (!leaf || leaf->m_type != Leaf::INT) {
+        return 0;
+    }
+
+    return leaf->m_defaultI;
+}
+
+float ConfigManager::getDefaultFloat(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
+
+    if (!leaf || leaf->m_type != Leaf::FLOAT) {
+        return 0.f;
+    }
+
+    return leaf->m_defaultF;
+}
+
+bool ConfigManager::getDefaultBool(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
+
+    if (!leaf || leaf->m_type != Leaf::BOOL) {
+        return false;
+    }
+
+    return leaf->m_defaultB;
+}
+
+std::string ConfigManager::getDefaultString(const std::string& path) {
+    Leaf* leaf = getLeafFromPath(path);
+
+    if (!leaf || leaf->m_type != Leaf::STRING) {
+        return "";
+    }
+
+    return leaf->m_defaultS;
 }
 
 void ConfigManager::parseTable(int index, Branch* branch) {
@@ -614,12 +659,27 @@ int ConfigManager::deviceRule(lua_State* L) {
     DeviceRuleConfig config;
 
     lua_getfield(L, 1, "name");
-    const char* deviceName = luaL_checkstring(L, -1);
-    config.m_deviceName    = deviceName;
+    config.m_deviceName = luaL_checkstring(L, -1);
+    lua_pop(L, 1);
+
+    lua_getfield(L, 1, "rules");
+    config.m_rules = lua_isnil(L, -1) ? self->getString("input.keyboard.rules") : luaL_checkstring(L, -1);
+    lua_pop(L, 1);
+
+    lua_getfield(L, 1, "model");
+    config.m_model = lua_isnil(L, -1) ? self->getString("input.keyboard.model") : luaL_checkstring(L, -1);
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "layout");
     config.m_layout = lua_isnil(L, -1) ? self->getString("input.keyboard.layout") : luaL_checkstring(L, -1);
+    lua_pop(L, 1);
+
+    lua_getfield(L, 1, "variant");
+    config.m_variant = lua_isnil(L, -1) ? self->getString("input.keyboard.variant") : luaL_checkstring(L, -1);
+    lua_pop(L, 1);
+
+    lua_getfield(L, 1, "options");
+    config.m_options = lua_isnil(L, -1) ? self->getString("input.keyboard.options") : luaL_checkstring(L, -1);
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "repeat_rate");

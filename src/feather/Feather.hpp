@@ -1,17 +1,18 @@
 #pragma once
 
-#include "../config/ConfigManager.hpp"
 #include "../include/Defines.hpp"
 
-#include "handlers/InputHandler.hpp"
-#include "layout/LayoutManager.hpp"
+#include "../config/ConfigManager.hpp"
+
 #include "listener/Listener.hpp"
 
-#include "classes/Keyboard.hpp"
-#include "classes/KeyboardGroup.hpp"
-#include "classes/Monitor.hpp"
-#include "classes/Pointer.hpp"
-#include "classes/Window.hpp"
+#include "managers/InputManager.hpp"
+#include "layout/LayoutManager.hpp"
+
+#include "classes/devices/Keyboard.hpp"
+#include "classes/devices/Pointer.hpp"
+#include "classes/output/Monitor.hpp"
+#include "classes/env/Window.hpp"
 
 class Feather {
   public:
@@ -57,10 +58,8 @@ class Feather {
     wlr_seat*                              m_seat;
 
     std::unique_ptr<ConfigManager>         m_ConfigManager;
-    std::unique_ptr<InputHandler>          m_InputHandler;
+    std::unique_ptr<InputManager>          m_InputManager;
     std::unique_ptr<LayoutManager>         m_LayoutManager;
-
-    std::unique_ptr<KeyboardGroup>         m_keyboardGroup;
 
     bool                                   m_cleaningUp;
 
@@ -71,12 +70,8 @@ class Feather {
 
     Window*                                m_focusedWindow;
 
-    CursorMode                             m_cursorMode;
-
     std::vector<std::unique_ptr<Monitor>>  m_outputs;
     std::vector<std::unique_ptr<Window>>   m_windows;
-    std::vector<std::unique_ptr<Pointer>>  m_pointers;
-    std::vector<std::unique_ptr<Keyboard>> m_keyboards; // only for standalone keyboards not managed by the keyboard group
 
     template <typename T> void             removeFromVector(std::vector<std::unique_ptr<T>>& vector, T* ptr) {
         erasePtr(vector, ptr);

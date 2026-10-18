@@ -1,7 +1,8 @@
 #include "Monitor.hpp"
-#include "../../debug/Logger.hpp"
-#include "../Feather.hpp"
-#include "../misc/Misc.hpp"
+
+#include "../../../debug/Logger.hpp"
+#include "../../Feather.hpp"
+#include "../../misc/Misc.hpp"
 
 Monitor::Monitor(wlr_output* output) {
     Logger::log(LogLevel::INFO, "--- New Monitor Connected: %s ---", output->name);
@@ -24,7 +25,7 @@ Monitor::Monitor(wlr_output* output) {
 
         wlr_output_mode* candidate;
 
-        int32_t          targetRefreshMhz = static_cast<int32_t>(std::round(config->m_refresh * 1000.0f));
+        int32_t          targetRefreshMhz = std::round(config->m_refresh * 1000.0f);
 
         int32_t          bestDifference   = 500; // 0.5 hz
 

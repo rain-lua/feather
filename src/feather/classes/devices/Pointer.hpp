@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../include/Defines.hpp"
-#include "../listener/Listener.hpp"
+#include "../../../include/Defines.hpp"
+#include "../../listener/Listener.hpp"
 
 class Pointer {
   public:
