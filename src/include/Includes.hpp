@@ -17,6 +17,9 @@ extern "C" {
     #include <wlr/backend.h>
     #include <wlr/render/allocator.h>
     #include <wlr/render/wlr_renderer.h>
+    
+    #include <wlr/interfaces/wlr_keyboard.h>
+
     #include <wlr/types/wlr_compositor.h>
     #include <wlr/types/wlr_cursor.h>
     #include <wlr/types/wlr_data_device.h>
@@ -32,6 +35,7 @@ extern "C" {
     #include <wlr/types/wlr_xcursor_manager.h>
     #include <wlr/types/wlr_xdg_decoration_v1.h>
     #include <wlr/types/wlr_xdg_shell.h>
+
     #include <wlr/util/log.h>
     #include <wlr/xwayland.h>
 }

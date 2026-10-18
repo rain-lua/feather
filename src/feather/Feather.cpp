@@ -2,7 +2,6 @@
 
 #include "../debug/Logger.hpp"
 
-#include "handlers/InputHandler.hpp"
 #include "misc/Misc.hpp"
 
 #include <signal.h>
@@ -79,10 +78,10 @@ Feather::~Feather() {
 
 bool Feather::initialize() {
     m_ConfigManager = std::make_unique<ConfigManager>();
-    m_InputHandler  = std::make_unique<InputHandler>();
+    m_InputManager  = std::make_unique<InputManager>();
     m_LayoutManager = std::make_unique<LayoutManager>();
 
-    m_cursorMode    = CURSOR_PASSTHROUGH;
+    m_InputManager->resetCursorMode();
 
     addSignal(&m_backend->events.new_output, &m_newOutput, [](wl_listener* listener, void* data) {
         g_Feather->m_outputs.emplace(g_Feather->m_outputs.begin(), std::make_unique<Monitor>(static_cast<wlr_output*>(data)));
@@ -93,42 +92,42 @@ bool Feather::initialize() {
     });
 
     addSignal(&m_cursor->events.motion, &m_cursorMotion, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onCursorMotion(listener, data);
+        g_Feather->m_InputManager->onCursorMotion(listener, data);
     });
 
     addSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onCursorMotionAbsolute(listener, data);
+        g_Feather->m_InputManager->onCursorMotionAbsolute(listener, data);
     });
 
     addSignal(&m_cursor->events.button, &m_cursorButton, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onCursorButton(listener, data);
+        g_Feather->m_InputManager->onCursorButton(listener, data);
     });
 
     addSignal(&m_cursor->events.axis, &m_cursorAxis, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onCursorAxis(listener, data);
+        g_Feather->m_InputManager->onCursorAxis(listener, data);
     });
 
     addSignal(&m_cursor->events.frame, &m_cursorFrame, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onCursorFrame(listener, data);
+        g_Feather->m_InputManager->onCursorFrame(listener, data);
     });
 
     addSignal(&m_backend->events.new_input, &m_newInput, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onNewInput(listener, data);
+        g_Feather->m_InputManager->onNewInput(listener, data);
     });
 
     addSignal(&m_seat->events.request_set_cursor, &m_requestCursor, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onRequestCursor(listener, data);
+        g_Feather->m_InputManager->onRequestCursor(listener, data);
     });
 
     addSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onPointerFocusChange(listener, data);
+        g_Feather->m_InputManager->onPointerFocusChange(listener, data);
     });
 
     addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputHandler->onRequestSetSelection(listener, data);
+        g_Feather->m_InputManager->onRequestSetSelection(listener, data);
     });
 
-    m_keyboardGroup = std::make_unique<KeyboardGroup>();
+    m_InputManager->createKeyboardGroup();
 
     const char* socket = wl_display_add_socket_auto(m_display);
 
@@ -186,10 +185,8 @@ void Feather::cleanup() {
     m_cleaningUp = true;
 
     m_windows.clear();
-    m_pointers.clear();
-    m_keyboards.clear();
 
-    m_keyboardGroup = nullptr;
+    m_InputManager->cleanup();
 
     m_outputs.clear();
 
@@ -219,7 +216,7 @@ void Feather::cleanup() {
     destroyXWayland();
 
     m_LayoutManager = nullptr;
-    m_InputHandler  = nullptr;
+    m_InputManager  = nullptr;
     m_ConfigManager = nullptr;
 
     wlr_xcursor_manager_destroy(m_xcursorManager);

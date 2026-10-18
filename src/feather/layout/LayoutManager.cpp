@@ -2,7 +2,7 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
-#include "../classes/Window.hpp"
+#include "../classes/env/Window.hpp"
 
 LayoutManager::LayoutManager() {
     m_layout     = g_Feather->m_ConfigManager->getString("layout.mode");

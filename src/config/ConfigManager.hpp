@@ -17,15 +17,15 @@ class Leaf {
 
     Type        m_type;
 
-    int         m_I = 0;
-    float       m_F = 0.f;
-    bool        m_B = false;
-    std::string m_S;
+    int         m_I        = 0;
+    float       m_F        = 0.f;
+    bool        m_B        = false;
+    std::string m_S        = "";
 
     int         m_defaultI = 0;
     float       m_defaultF = 0.f;
     bool        m_defaultB = false;
-    std::string m_defaultS;
+    std::string m_defaultS = "";
 
     Leaf(int value) : m_type(INT), m_I(value), m_defaultI(value) {}
     Leaf(float value) : m_type(FLOAT), m_F(value), m_defaultF(value) {}
@@ -71,7 +71,12 @@ struct MonitorConfig {
 
 struct DeviceRuleConfig {
     std::string m_deviceName;
-    std::string m_layout;
+
+    std::string m_rules       = "";
+    std::string m_model       = "";
+    std::string m_layout      = "us";
+    std::string m_variant     = "";
+    std::string m_options     = "";
 
     int32_t     m_repeatRate  = 25;
     int32_t     m_repeatDelay = 600;
@@ -100,7 +105,7 @@ class ConfigManager {
 
     void                          handleExec(const std::string& command);
     void                          handleExecOnce(const std::string& command);
-  
+
     void                          runStartupExecs();
 
     std::optional<pid_t>          execProc(const char* name);
@@ -113,6 +118,11 @@ class ConfigManager {
     float                         getFloat(const std::string& path);
     bool                          getBool(const std::string& path);
     std::string                   getString(const std::string& path);
+
+    int                           getDefaultInt(const std::string& path);
+    float                         getDefaultFloat(const std::string& path);
+    bool                          getDefaultBool(const std::string& path);
+    std::string                   getDefaultString(const std::string& path);
 
     std::vector<MonitorConfig>    m_monitorConfigs;
     std::vector<DeviceRuleConfig> m_deviceRuleConfigs;

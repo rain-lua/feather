@@ -1,7 +1,8 @@
 #include "Pointer.hpp"
-#include "../../debug/Logger.hpp"
-#include "../Feather.hpp"
-#include "../misc/Misc.hpp"
+
+#include "../../../debug/Logger.hpp"
+#include "../../Feather.hpp"
+#include "../../misc/Misc.hpp"
 
 Pointer::Pointer(wlr_input_device* device) {
     Logger::log(LogLevel::INFO, "--- New Pointer Connected: %s ---", device->name);
@@ -22,5 +23,5 @@ Pointer::~Pointer() {
 void Pointer::onDestroy(void* owner, void* data) {
     Pointer* pointer = static_cast<Pointer*>(owner);
 
-    g_Feather->removeFromVector(g_Feather->m_pointers, pointer);
+    g_Feather->removeFromVector(g_Feather->m_InputManager->m_pointers, pointer);
 }

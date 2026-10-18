@@ -1,7 +1,8 @@
 #include "Window.hpp"
-#include "../../debug/Logger.hpp"
-#include "../Feather.hpp"
-#include "../misc/Misc.hpp"
+
+#include "../../../debug/Logger.hpp"
+#include "../../Feather.hpp"
+#include "../../misc/Misc.hpp"
 
 Window::Window(wlr_xdg_toplevel* xdgToplevel) {
     m_xdgToplevel           = xdgToplevel;
