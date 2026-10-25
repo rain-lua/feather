@@ -12,14 +12,10 @@ enum CursorMode {
     CURSOR_RESIZE,
 };
 
-class KeyboardGroup {
-  public:
-    wlr_keyboard_group* m_wlrGroup;
-    Keyboard*           m_keyboard;
-};
-
 class InputManager {
   public:
+    // ----------------------------------------------------
+
     std::unique_ptr<KeyboardGroup>         m_keyboardGroup;
 
     CursorMode                             m_cursorMode;
@@ -27,15 +23,17 @@ class InputManager {
     std::vector<std::unique_ptr<Pointer>>  m_pointers;
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
 
-    void                                   cleanup();
+    // ----------------------------------------------------
 
-    void                                   handleNewKeyboard(wlr_input_device* device);
-    void                                   handleNewPointer(wlr_input_device* device);
-
-    void                                   createKeyboardGroup();
+    void                                   clearVecs();
     void                                   destroyKeyboardGroup();
 
-    void                                   addWlrKeyboardToGroup(wlr_keyboard* keyboard);
+    void                                   newKeyboard(wlr_input_device* device);
+    void                                   newPointer(wlr_input_device* device);
+
+    void                                   newKeyboardGroup();
+
+    void                                   reapplyKeyboards();
 
     void                                   applyKeyboardConfig(Keyboard* keyboard, DeviceRuleConfig* config = nullptr);
 
@@ -46,14 +44,16 @@ class InputManager {
     void                                   processCursorMotion(uint32_t time);
     void                                   resetCursorMode();
 
-    static void                            onNewInput(wl_listener* listener, void* data);
-    static void                            onCursorMotion(wl_listener* listener, void* data);
-    static void                            onCursorMotionAbsolute(wl_listener* listener, void* data);
-    static void                            onCursorButton(wl_listener* listener, void* data);
-    static void                            onCursorAxis(wl_listener* listener, void* data);
-    static void                            onCursorFrame(wl_listener* listener, void* data);
+    void                                   onNewInput(wlr_input_device* device);
 
-    static void                            onRequestCursor(wl_listener* listener, void* data);
-    static void                            onPointerFocusChange(wl_listener* listener, void* data);
-    static void                            onRequestSetSelection(wl_listener* listener, void* data);
+    void                                   onCursorMotion(wlr_pointer_motion_event* event);
+    void                                   onCursorMotionAbs(wlr_pointer_motion_absolute_event* event);
+    void                                   onCursorButton(wlr_pointer_button_event* event);
+    void                                   onCursorAxis(wlr_pointer_axis_event* event);
+
+    void                                   onCursorFrame();
+
+    void                                   onRequestCursor(wlr_seat_pointer_request_set_cursor_event* event);
+    void                                   onPointerFocusChange(wlr_seat_pointer_focus_change_event* event);
+    void                                   onRequestSetSelection(wlr_seat_request_set_selection_event* event);
 };

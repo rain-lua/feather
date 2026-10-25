@@ -1,7 +1,3 @@
-# TODO: find a way to indent extern c include block? (we could use // clang-format on/off but that looks bad)
+# seems like clang-format can't indent extern C and preprocessor directives so ignore these to keep it clean
 src/include/Includes.hpp
-
-# same here
 src/config/Default.hpp
-
-# alright, from what i've read, i don't think it's possible

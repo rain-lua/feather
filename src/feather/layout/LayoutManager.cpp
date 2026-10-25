@@ -2,7 +2,8 @@
 
 #include "../../debug/Logger.hpp"
 #include "../../feather/Feather.hpp"
-#include "../classes/env/Window.hpp"
+
+#include "../classes/Window.hpp"
 
 LayoutManager::LayoutManager() {
     m_layout     = g_Feather->m_ConfigManager->getString("layout.mode");
@@ -10,7 +11,7 @@ LayoutManager::LayoutManager() {
 }
 
 void LayoutManager::reloadConfig() {
-    m_layout = g_Feather->m_ConfigManager->getString("layout.mode");
+    m_layout     = g_Feather->m_ConfigManager->getString("layout.mode");
     m_masterFact = g_Feather->m_ConfigManager->getFloat("layout.master.factor");
 
     tile();

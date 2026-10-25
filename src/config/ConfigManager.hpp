@@ -63,8 +63,8 @@ class Tree {
 struct MonitorConfig {
     std::string m_outputName;
 
-    int32_t     m_width   = 0;
-    int32_t     m_height  = 0;
+    int         m_width   = 0;
+    int         m_height  = 0;
 
     float       m_refresh = 0.0f;
 };
@@ -74,12 +74,12 @@ struct DeviceRuleConfig {
 
     std::string m_rules       = "";
     std::string m_model       = "";
-    std::string m_layout      = "us";
+    std::string m_layout      = "";
     std::string m_variant     = "";
     std::string m_options     = "";
 
-    int32_t     m_repeatRate  = 25;
-    int32_t     m_repeatDelay = 600;
+    int         m_repeatRate  = 0;
+    int         m_repeatDelay = 0;
 };
 
 class ConfigManager {
@@ -87,7 +87,11 @@ class ConfigManager {
     ConfigManager();
     ~ConfigManager();
 
+    // ----------------------------------------------------
+
     lua_State*                    m_state = nullptr;
+
+    // ----------------------------------------------------
 
     void                          load();
     void                          ensureUserConfigExists();
@@ -123,6 +127,8 @@ class ConfigManager {
     float                         getDefaultFloat(const std::string& path);
     bool                          getDefaultBool(const std::string& path);
     std::string                   getDefaultString(const std::string& path);
+
+    // ----------------------------------------------------
 
     std::vector<MonitorConfig>    m_monitorConfigs;
     std::vector<DeviceRuleConfig> m_deviceRuleConfigs;

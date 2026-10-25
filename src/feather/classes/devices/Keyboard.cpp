@@ -4,8 +4,11 @@
 #include "../../Feather.hpp"
 #include "../../misc/Misc.hpp"
 
-Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
+void Keyboard::init(wlr_input_device* device, DeviceRuleConfig* rule, bool standalone) {
     Logger::log(LogLevel::INFO, "--- New Keyboard Connected: %s ---", device->name);
+
+    m_standalone  = standalone;
+    m_name        = device->name;
 
     m_wlrKeyboard = wlr_keyboard_from_input_device(device);
 
@@ -16,14 +19,6 @@ Keyboard::Keyboard(wlr_input_device* device, DeviceRuleConfig* rule) {
     m_destroy.connect(&device->events.destroy, this, &Keyboard::onDestroy);
 
     wlr_seat_set_keyboard(g_Feather->m_seat, m_wlrKeyboard);
-}
-
-Keyboard::~Keyboard() {
-    Logger::log(LogLevel::INFO, "--- Keyboard %s Disconnected ---", m_wlrKeyboard->base.name);
-
-    m_destroy.disconnect();
-    m_key.disconnect();
-    m_modifiers.disconnect();
 }
 
 void Keyboard::onMods(void* owner, void* data) {
@@ -70,5 +65,52 @@ void Keyboard::onKey(void* owner, void* data) {
 void Keyboard::onDestroy(void* owner, void* data) {
     Keyboard* keyboard = static_cast<Keyboard*>(owner);
 
+    Logger::log(LogLevel::INFO, "--- Keyboard %s Disconnected ---", keyboard->m_name.c_str());
+
+    keyboard->m_modifiers.disconnect();
+    keyboard->m_key.disconnect();
+    keyboard->m_destroy.disconnect();
+
     g_Feather->removeFromVector(g_Feather->m_InputManager->m_keyboards, keyboard);
+}
+
+KeyboardGroup::KeyboardGroup() {
+    m_wlrGroup = wlr_keyboard_group_create();
+
+    if (!m_wlrGroup) {
+        return;
+    }
+
+    m_wlrGroup->data = this;
+
+    m_keyboard       = std::make_unique<Keyboard>(&m_wlrGroup->keyboard.base, nullptr, false);
+}
+
+KeyboardGroup::~KeyboardGroup() {
+    m_keyboard = nullptr;
+
+    wlr_keyboard_group_destroy(m_wlrGroup);
+}
+
+void KeyboardGroup::add(wlr_keyboard* keyboard) {
+    if (!keyboard || !m_wlrGroup || std::find(m_wlrKeyboards.begin(), m_wlrKeyboards.end(), keyboard) != m_wlrKeyboards.end()) {
+        return;
+    }
+
+    wlr_keyboard_set_keymap(keyboard, m_keyboard->m_wlrKeyboard->keymap);
+    wlr_keyboard_set_repeat_info(keyboard, m_keyboard->m_repeatRate, m_keyboard->m_repeatDelay);
+
+    wlr_keyboard_group_add_keyboard(m_wlrGroup, keyboard);
+
+    m_wlrKeyboards.push_back(keyboard);
+}
+
+void KeyboardGroup::remove(wlr_keyboard* keyboard) {
+    if (!keyboard || !m_wlrGroup || std::find(m_wlrKeyboards.begin(), m_wlrKeyboards.end(), keyboard) == m_wlrKeyboards.end()) {
+        return;
+    }
+
+    wlr_keyboard_group_remove_keyboard(m_wlrGroup, keyboard);
+
+    std::erase(m_wlrKeyboards, keyboard);
 }

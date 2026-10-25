@@ -17,8 +17,10 @@ extern "C" {
     #include <wlr/backend.h>
     #include <wlr/render/allocator.h>
     #include <wlr/render/wlr_renderer.h>
-    
+
     #include <wlr/interfaces/wlr_keyboard.h>
+
+    // ----------------------------------------------------
 
     #include <wlr/types/wlr_compositor.h>
     #include <wlr/types/wlr_cursor.h>
@@ -36,8 +38,13 @@ extern "C" {
     #include <wlr/types/wlr_xdg_decoration_v1.h>
     #include <wlr/types/wlr_xdg_shell.h>
 
+    // ----------------------------------------------------
+
     #include <wlr/util/log.h>
+
+    #ifdef XWAYLAND
     #include <wlr/xwayland.h>
+    #endif
 }
 
 #undef class
