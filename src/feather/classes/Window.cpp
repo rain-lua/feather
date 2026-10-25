@@ -1,10 +1,10 @@
 #include "Window.hpp"
 
-#include "../../../debug/Logger.hpp"
-#include "../../Feather.hpp"
-#include "../../misc/Misc.hpp"
+#include "../../debug/Logger.hpp"
+#include "../Feather.hpp"
+#include "../misc/Misc.hpp"
 
-Window::Window(wlr_xdg_toplevel* xdgToplevel) {
+void Window::init(wlr_xdg_toplevel* xdgToplevel) {
     m_xdgToplevel           = xdgToplevel;
     m_sceneTree             = wlr_scene_xdg_surface_create(&g_Feather->m_scene->tree, xdgToplevel->base);
 
@@ -19,17 +19,6 @@ Window::Window(wlr_xdg_toplevel* xdgToplevel) {
     m_requestResize.connect(&xdgToplevel->events.request_resize, this, &Window::onRequestResize);
     m_requestMaximize.connect(&xdgToplevel->events.request_maximize, this, &Window::onRequestMaximize);
     m_requestFullscreen.connect(&xdgToplevel->events.request_fullscreen, this, &Window::onRequestFullscreen);
-}
-
-Window::~Window() {
-    m_map.disconnect();
-    m_unmap.disconnect();
-    m_commit.disconnect();
-    m_destroy.disconnect();
-    m_requestMove.disconnect();
-    m_requestResize.disconnect();
-    m_requestMaximize.disconnect();
-    m_requestFullscreen.disconnect();
 }
 
 void Window::onMap(void* owner, void* data) {
@@ -57,6 +46,15 @@ void Window::onCommit(void* owner, void* data) {
 
 void Window::onDestroy(void* owner, void* data) {
     Window* window = static_cast<Window*>(owner);
+
+    window->m_map.disconnect();
+    window->m_unmap.disconnect();
+    window->m_commit.disconnect();
+    window->m_destroy.disconnect();
+    window->m_requestMove.disconnect();
+    window->m_requestResize.disconnect();
+    window->m_requestMaximize.disconnect();
+    window->m_requestFullscreen.disconnect();
 
     g_Feather->removeFromVector(g_Feather->m_windows, window);
 

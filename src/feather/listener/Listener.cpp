@@ -27,6 +27,9 @@ void Listener::disconnect() {
 
     wl_list_remove(&m_listener.link);
     wl_list_init(&m_listener.link);
+
+    m_owner    = nullptr;
+    m_callback = nullptr;
 }
 
 bool Listener::isConnected() const {
@@ -34,6 +37,12 @@ bool Listener::isConnected() const {
 }
 
 void Listener::notify(wl_listener* listener, void* data) {
-    Listener* wrapper = wl_container_of(listener, wrapper, m_listener);
-    wrapper->m_callback(wrapper->m_owner, data);
+    Listener*      wrapper  = wl_container_of(listener, wrapper, m_listener);
+
+    const Callback callback = wrapper->m_callback;
+    void* const    owner    = wrapper->m_owner;
+
+    if (callback) {
+        callback(owner, data);
+    }
 }

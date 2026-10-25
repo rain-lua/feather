@@ -6,74 +6,79 @@
 
 #include "listener/Listener.hpp"
 
-#include "managers/InputManager.hpp"
 #include "layout/LayoutManager.hpp"
+#include "managers/InputManager.hpp"
+
+#include "xwayland/XWayland.hpp"
 
 #include "classes/devices/Keyboard.hpp"
 #include "classes/devices/Pointer.hpp"
 #include "classes/output/Monitor.hpp"
-#include "classes/env/Window.hpp"
+
+#include "classes/Window.hpp"
 
 class Feather {
   public:
     Feather();
     ~Feather();
 
-    bool                                   initialize();
-    void                                   run();
+    // ------------------------------------------------
 
-    void                                   stop();
-    void                                   cleanup();
+    bool                                  initialize();
+    void                                  run();
 
-    void                                   createXWayland();
-    void                                   destroyXWayland();
-    void                                   setXWaylandEnv();
+    void                                  stop();
+    void                                  cleanup();
 
-    wl_display*                            m_display;
-    wl_event_loop*                         m_eventLoop;
+    // -----------------------------------------------
 
-    wlr_backend*                           m_backend;
-    wlr_renderer*                          m_renderer;
+    wl_display*                           m_display;
+    wl_event_loop*                        m_eventLoop;
 
-    wl_event_source*                       m_sigIntSource;
-    wl_event_source*                       m_sigTermSource;
+    wlr_backend*                          m_backend;
+    wlr_renderer*                         m_renderer;
 
-    wlr_allocator*                         m_allocator;
-    wlr_compositor*                        m_compositor;
-    wlr_subcompositor*                     m_subcompositor;
-    wlr_data_device_manager*               m_dataDeviceManager;
-    wlr_output_layout*                     m_outputLayout;
+    wl_event_source*                      m_sigIntSource;
+    wl_event_source*                      m_sigTermSource;
 
-    wlr_xwayland*                          m_xwayland;
+    wlr_allocator*                        m_allocator;
+    wlr_compositor*                       m_compositor;
+    wlr_subcompositor*                    m_subcompositor;
+    wlr_data_device_manager*              m_dataDeviceManager;
+    wlr_output_layout*                    m_outputLayout;
 
-    wlr_scene*                             m_scene;
-    wlr_scene_output_layout*               m_sceneLayout;
+    wlr_scene*                            m_scene;
+    wlr_scene_output_layout*              m_sceneLayout;
 
-    wlr_xdg_shell*                         m_xdgShell;
-    wlr_xdg_decoration_manager_v1*         m_xdgDecorationManager;
+    wlr_xdg_shell*                        m_xdgShell;
+    wlr_xdg_decoration_manager_v1*        m_xdgDecorationManager;
 
-    wlr_cursor*                            m_cursor;
-    wlr_xcursor_manager*                   m_xcursorManager;
+    wlr_cursor*                           m_cursor;
+    wlr_xcursor_manager*                  m_xcursorManager;
 
-    wlr_seat*                              m_seat;
+    wlr_seat*                             m_seat;
 
-    std::unique_ptr<ConfigManager>         m_ConfigManager;
-    std::unique_ptr<InputManager>          m_InputManager;
-    std::unique_ptr<LayoutManager>         m_LayoutManager;
+    std::unique_ptr<XWayland>             m_XWayland;
 
-    bool                                   m_cleaningUp;
+    std::unique_ptr<ConfigManager>        m_ConfigManager;
+    std::unique_ptr<InputManager>         m_InputManager;
+    std::unique_ptr<LayoutManager>        m_LayoutManager;
 
-    Window*                                findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy);
+    bool                                  m_cleaningUp;
 
-    void                                   focusWindow(Window* window);
-    void                                   closeWindow(Window* window);
+    Window*                               findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy);
 
-    Window*                                m_focusedWindow;
+    void                                  focusWindow(Window* window);
+    void                                  closeWindow(Window* window);
 
-    std::vector<std::unique_ptr<Monitor>>  m_outputs;
-    std::vector<std::unique_ptr<Window>>   m_windows;
+    Window*                               m_focusedWindow;
 
-    template <typename T> void             removeFromVector(std::vector<std::unique_ptr<T>>& vector, T* ptr) {
+    std::vector<std::unique_ptr<Monitor>> m_outputs;
+    std::vector<std::unique_ptr<Window>>  m_windows;
+
+    // -----------------------------------------------
+
+    template <typename T> void            removeFromVector(std::vector<std::unique_ptr<T>>& vector, T* ptr) {
         erasePtr(vector, ptr);
     }
 

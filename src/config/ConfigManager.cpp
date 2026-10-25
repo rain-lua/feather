@@ -136,11 +136,17 @@ ConfigManager::ConfigManager() {
 
     ensureUserConfigExists();
 
+    // branches
+
     Branch* input    = m_tree->addBranch("input");
     Branch* layout   = m_tree->addBranch("layout");
 
+    // sub-branches
+
     Branch* master   = layout->addBranch("master");
     Branch* keyboard = input->addBranch("keyboard");
+
+    // leaves
 
     keyboard->addLeaf("rules", Leaf(std::string("")));
     keyboard->addLeaf("model", Leaf(std::string("")));
@@ -153,6 +159,8 @@ ConfigManager::ConfigManager() {
 
     layout->addLeaf("mode", Leaf(std::string("master")));
     master->addLeaf("factor", Leaf(0.5f));
+
+    // load 'em bitches
 
     load();
 }
@@ -202,8 +210,9 @@ bool ConfigManager::reload() {
         return false;
     }
 
-    // todo: apply new settings to input manager
-    // also monitors n other
+    // todo: apply new settings to monitors n other
+
+    g_Feather->m_InputManager->reapplyKeyboards();
 
     g_Feather->m_LayoutManager->reloadConfig();
 
@@ -683,11 +692,11 @@ int ConfigManager::deviceRule(lua_State* L) {
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "repeat_rate");
-    config.m_repeatRate = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_rate") : static_cast<int32_t>(luaL_checkinteger(L, -1));
+    config.m_repeatRate = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_rate") : luaL_checkinteger(L, -1);
     lua_pop(L, 1);
 
     lua_getfield(L, 1, "repeat_delay");
-    config.m_repeatDelay = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_delay") : static_cast<int32_t>(luaL_checkinteger(L, -1));
+    config.m_repeatDelay = lua_isnil(L, -1) ? self->getInt("input.keyboard.repeat_delay") : luaL_checkinteger(L, -1);
     lua_pop(L, 1);
 
     self->m_deviceRuleConfigs.push_back(std::move(config));

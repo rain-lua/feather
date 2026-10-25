@@ -1,15 +1,22 @@
 #pragma once
 
-#include "../../../include/Defines.hpp"
-#include "../../listener/Listener.hpp"
+#include "../../include/Defines.hpp"
+#include "../listener/Listener.hpp"
 
 class Window {
   public:
-    Window(wlr_xdg_toplevel* xdgToplevel);
-    ~Window();
+    Window(wlr_xdg_toplevel* xdgToplevel) {
+        init(xdgToplevel);
+    };
 
-    wlr_xdg_toplevel* m_xdgToplevel;
-    wlr_scene_tree*   m_sceneTree;
+    // ----------------------------------------------------
+
+    void              init(wlr_xdg_toplevel* xdgToplevel);
+
+    wlr_xdg_toplevel* m_xdgToplevel = nullptr;
+    wlr_scene_tree*   m_sceneTree   = nullptr;
+
+    // ----------------------------------------------------
 
     static void       onMap(void* owner, void* data);
     static void       onUnmap(void* owner, void* data);

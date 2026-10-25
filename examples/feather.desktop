@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Feather
+Comment=Feather Wayland Compositor
+Exec=feather
+Type=Application
+DesktopNames=Feather

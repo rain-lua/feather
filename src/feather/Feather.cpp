@@ -52,8 +52,6 @@ Feather::Feather() {
         throw std::runtime_error("Failed to create allocator!");
     }
 
-    createXWayland();
-
     m_scene       = wlr_scene_create();
     m_sceneLayout = wlr_scene_attach_output_layout(m_scene, m_outputLayout);
 
@@ -77,6 +75,8 @@ Feather::~Feather() {
 }
 
 bool Feather::initialize() {
+    m_XWayland      = std::make_unique<XWayland>();
+
     m_ConfigManager = std::make_unique<ConfigManager>();
     m_InputManager  = std::make_unique<InputManager>();
     m_LayoutManager = std::make_unique<LayoutManager>();
@@ -92,42 +92,58 @@ bool Feather::initialize() {
     });
 
     addSignal(&m_cursor->events.motion, &m_cursorMotion, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onCursorMotion(listener, data);
+        wlr_pointer_motion_event* event = static_cast<wlr_pointer_motion_event*>(data);
+
+        g_Feather->m_InputManager->onCursorMotion(event);
     });
 
     addSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onCursorMotionAbsolute(listener, data);
+        wlr_pointer_motion_absolute_event* event = static_cast<wlr_pointer_motion_absolute_event*>(data);
+
+        g_Feather->m_InputManager->onCursorMotionAbs(event);
     });
 
     addSignal(&m_cursor->events.button, &m_cursorButton, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onCursorButton(listener, data);
+        wlr_pointer_button_event* event = static_cast<wlr_pointer_button_event*>(data);
+
+        g_Feather->m_InputManager->onCursorButton(event);
     });
 
     addSignal(&m_cursor->events.axis, &m_cursorAxis, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onCursorAxis(listener, data);
+        wlr_pointer_axis_event* event = static_cast<wlr_pointer_axis_event*>(data);
+
+        g_Feather->m_InputManager->onCursorAxis(event);
     });
 
     addSignal(&m_cursor->events.frame, &m_cursorFrame, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onCursorFrame(listener, data);
+        g_Feather->m_InputManager->onCursorFrame();
     });
 
     addSignal(&m_backend->events.new_input, &m_newInput, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onNewInput(listener, data);
+        wlr_input_device* device = static_cast<wlr_input_device*>(data);
+
+        g_Feather->m_InputManager->onNewInput(device);
     });
 
     addSignal(&m_seat->events.request_set_cursor, &m_requestCursor, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onRequestCursor(listener, data);
+        wlr_seat_pointer_request_set_cursor_event* event = static_cast<wlr_seat_pointer_request_set_cursor_event*>(data);
+
+        g_Feather->m_InputManager->onRequestCursor(event);
     });
 
     addSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onPointerFocusChange(listener, data);
+        wlr_seat_pointer_focus_change_event* event = static_cast<wlr_seat_pointer_focus_change_event*>(data);
+
+        g_Feather->m_InputManager->onPointerFocusChange(event);
     });
 
     addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener* listener, void* data) {
-        g_Feather->m_InputManager->onRequestSetSelection(listener, data);
+        wlr_seat_request_set_selection_event* event = static_cast<wlr_seat_request_set_selection_event*>(data);
+
+        g_Feather->m_InputManager->onRequestSetSelection(event);
     });
 
-    m_InputManager->createKeyboardGroup();
+    m_InputManager->newKeyboardGroup();
 
     const char* socket = wl_display_add_socket_auto(m_display);
 
@@ -142,7 +158,7 @@ bool Feather::initialize() {
     setenv("XDG_CURRENT_DESKTOP", "feather", 1);
     setenv("WAYLAND_DISPLAY", socket, 1);
 
-    setXWaylandEnv();
+    m_XWayland->setEnv();
 
     if (!wlr_backend_start(m_backend)) {
         Logger::log(LogLevel::CRITICAL, "Failed to start backend!");
@@ -184,9 +200,17 @@ void Feather::cleanup() {
 
     m_cleaningUp = true;
 
+    unsetenv("WAYLAND_DISPLAY");
+    unsetenv("XDG_CURRENT_DESKTOP");
+
+    m_XWayland->unsetEnv();
+
+    m_focusedWindow = nullptr;
+
     m_windows.clear();
 
-    m_InputManager->cleanup();
+    m_InputManager->clearVecs();
+    m_InputManager->destroyKeyboardGroup();
 
     m_outputs.clear();
 
@@ -213,11 +237,11 @@ void Feather::cleanup() {
         wl_event_source_remove(m_sigTermSource);
     }
 
-    destroyXWayland();
-
     m_LayoutManager = nullptr;
     m_InputManager  = nullptr;
     m_ConfigManager = nullptr;
+
+    m_XWayland      = nullptr;
 
     wlr_xcursor_manager_destroy(m_xcursorManager);
     wlr_cursor_destroy(m_cursor);
@@ -227,34 +251,6 @@ void Feather::cleanup() {
     wlr_renderer_destroy(m_renderer);
     wlr_backend_destroy(m_backend);
     wl_display_destroy(m_display);
-}
-
-void Feather::createXWayland() {
-#ifdef XWAYLAND
-    m_xwayland = wlr_xwayland_create(m_display, m_compositor, true);
-
-    if (!m_xwayland) {
-        Logger::log(LogLevel::WARN, "Failed to create XWayland server!");
-    }
-#endif
-}
-
-void Feather::destroyXWayland() {
-#ifdef XWAYLAND
-    if (m_xwayland) {
-        wlr_xwayland_destroy(m_xwayland);
-
-        m_xwayland = nullptr;
-    }
-#endif
-}
-
-void Feather::setXWaylandEnv() {
-#ifdef XWAYLAND
-    if (m_xwayland) {
-        setenv("DISPLAY", m_xwayland->display_name, 1);
-    }
-#endif
 }
 
 Window* Feather::findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy) {
