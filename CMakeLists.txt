@@ -14,7 +14,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(PkgConfig REQUIRED)
 
-pkg_check_modules(WLROOTS           REQUIRED IMPORTED_TARGET wlroots-0.19)
+pkg_check_modules(WLROOTS           REQUIRED IMPORTED_TARGET wlroots-0.20)
 pkg_check_modules(WAYLAND_SERVER    REQUIRED IMPORTED_TARGET wayland-server)
 pkg_check_modules(XKBCOMMON         REQUIRED IMPORTED_TARGET xkbcommon) 
 pkg_check_modules(LUA               REQUIRED IMPORTED_TARGET lua5.5)
