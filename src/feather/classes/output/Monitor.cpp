@@ -82,7 +82,7 @@ void Monitor::init(wlr_output* output) {
     wlr_scene_output_layout_add_output(g_Feather->m_sceneLayout, lOutput, sceneOutput);
 }
 
-void Monitor::onFrame(void* owner, void* data) {
+void Monitor::onFrame(void* owner, void*) {
     Monitor*          monitor     = static_cast<Monitor*>(owner);
 
     wlr_scene*        scene       = g_Feather->m_scene;
@@ -96,7 +96,7 @@ void Monitor::onFrame(void* owner, void* data) {
     wlr_scene_output_send_frame_done(sceneOutput, &now);
 }
 
-void Monitor::onDestroy(void* owner, void* data) {
+void Monitor::onDestroy(void* owner, void*) {
     Monitor* monitor = static_cast<Monitor*>(owner);
 
     Logger::log(LogLevel::INFO, "--- Monitor %s Disconnected ---", monitor->m_name.c_str());

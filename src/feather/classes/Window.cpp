@@ -21,7 +21,7 @@ void Window::init(wlr_xdg_toplevel* xdgToplevel) {
     m_requestFullscreen.connect(&xdgToplevel->events.request_fullscreen, this, &Window::onRequestFullscreen);
 }
 
-void Window::onMap(void* owner, void* data) {
+void Window::onMap(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     Logger::log(LogLevel::DEBUG, "Window map");
@@ -30,13 +30,13 @@ void Window::onMap(void* owner, void* data) {
     g_Feather->focusWindow(window);
 }
 
-void Window::onUnmap(void* owner, void* data) {
+void Window::onUnmap(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     Logger::log(LogLevel::DEBUG, "Window unmap");
 }
 
-void Window::onCommit(void* owner, void* data) {
+void Window::onCommit(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     if (window->m_xdgToplevel->base->initial_commit) {
@@ -44,7 +44,7 @@ void Window::onCommit(void* owner, void* data) {
     }
 }
 
-void Window::onDestroy(void* owner, void* data) {
+void Window::onDestroy(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     window->m_map.disconnect();
@@ -67,7 +67,7 @@ void Window::onDestroy(void* owner, void* data) {
     g_Feather->m_LayoutManager->tile();
 }
 
-void Window::onRequestMove(void* owner, void* data) {
+void Window::onRequestMove(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 }
 
@@ -77,7 +77,7 @@ void Window::onRequestResize(void* owner, void* data) {
     wlr_xdg_toplevel_resize_event* event  = static_cast<wlr_xdg_toplevel_resize_event*>(data);
 }
 
-void Window::onRequestMaximize(void* owner, void* data) {
+void Window::onRequestMaximize(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     if (window->m_xdgToplevel->base->initialized) {
@@ -85,7 +85,7 @@ void Window::onRequestMaximize(void* owner, void* data) {
     }
 }
 
-void Window::onRequestFullscreen(void* owner, void* data) {
+void Window::onRequestFullscreen(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     if (window->m_xdgToplevel->base->initialized) {

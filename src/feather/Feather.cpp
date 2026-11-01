@@ -7,7 +7,7 @@
 #include <signal.h>
 #include <stdexcept>
 
-static int handleSignal(int sig, void* data) {
+static int handleSignal(int sig, void*) {
     Logger::log(LogLevel::INFO, "Received signal %d (%s)", sig, strsignal(sig));
 
     if (sig == SIGINT || sig == SIGTERM) {
@@ -83,61 +83,61 @@ bool Feather::initialize() {
 
     m_InputManager->resetCursorMode();
 
-    addSignal(&m_backend->events.new_output, &m_newOutput, [](wl_listener* listener, void* data) {
+    addSignal(&m_backend->events.new_output, &m_newOutput, [](wl_listener*, void* data) {
         g_Feather->m_outputs.emplace(g_Feather->m_outputs.begin(), std::make_unique<Monitor>(static_cast<wlr_output*>(data)));
     });
 
-    addSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, [](wl_listener* listener, void* data) {
+    addSignal(&m_xdgShell->events.new_toplevel, &m_newWindow, [](wl_listener*, void* data) {
         g_Feather->m_windows.emplace(g_Feather->m_windows.begin(), std::make_unique<Window>(static_cast<wlr_xdg_toplevel*>(data)));
     });
 
-    addSignal(&m_cursor->events.motion, &m_cursorMotion, [](wl_listener* listener, void* data) {
+    addSignal(&m_cursor->events.motion, &m_cursorMotion, [](wl_listener*, void* data) {
         wlr_pointer_motion_event* event = static_cast<wlr_pointer_motion_event*>(data);
 
         g_Feather->m_InputManager->onCursorMotion(event);
     });
 
-    addSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, [](wl_listener* listener, void* data) {
+    addSignal(&m_cursor->events.motion_absolute, &m_cursorMotionAbsolute, [](wl_listener*, void* data) {
         wlr_pointer_motion_absolute_event* event = static_cast<wlr_pointer_motion_absolute_event*>(data);
 
         g_Feather->m_InputManager->onCursorMotionAbs(event);
     });
 
-    addSignal(&m_cursor->events.button, &m_cursorButton, [](wl_listener* listener, void* data) {
+    addSignal(&m_cursor->events.button, &m_cursorButton, [](wl_listener*, void* data) {
         wlr_pointer_button_event* event = static_cast<wlr_pointer_button_event*>(data);
 
         g_Feather->m_InputManager->onCursorButton(event);
     });
 
-    addSignal(&m_cursor->events.axis, &m_cursorAxis, [](wl_listener* listener, void* data) {
+    addSignal(&m_cursor->events.axis, &m_cursorAxis, [](wl_listener*, void* data) {
         wlr_pointer_axis_event* event = static_cast<wlr_pointer_axis_event*>(data);
 
         g_Feather->m_InputManager->onCursorAxis(event);
     });
 
-    addSignal(&m_cursor->events.frame, &m_cursorFrame, [](wl_listener* listener, void* data) {
+    addSignal(&m_cursor->events.frame, &m_cursorFrame, [](wl_listener*, void*) {
         g_Feather->m_InputManager->onCursorFrame();
     });
 
-    addSignal(&m_backend->events.new_input, &m_newInput, [](wl_listener* listener, void* data) {
+    addSignal(&m_backend->events.new_input, &m_newInput, [](wl_listener*, void* data) {
         wlr_input_device* device = static_cast<wlr_input_device*>(data);
 
         g_Feather->m_InputManager->onNewInput(device);
     });
 
-    addSignal(&m_seat->events.request_set_cursor, &m_requestCursor, [](wl_listener* listener, void* data) {
+    addSignal(&m_seat->events.request_set_cursor, &m_requestCursor, [](wl_listener*, void* data) {
         wlr_seat_pointer_request_set_cursor_event* event = static_cast<wlr_seat_pointer_request_set_cursor_event*>(data);
 
         g_Feather->m_InputManager->onRequestCursor(event);
     });
 
-    addSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, [](wl_listener* listener, void* data) {
+    addSignal(&m_seat->pointer_state.events.focus_change, &m_pointerFocusChange, [](wl_listener*, void* data) {
         wlr_seat_pointer_focus_change_event* event = static_cast<wlr_seat_pointer_focus_change_event*>(data);
 
         g_Feather->m_InputManager->onPointerFocusChange(event);
     });
 
-    addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener* listener, void* data) {
+    addSignal(&m_seat->events.request_set_selection, &m_requestSetSelection, [](wl_listener*, void* data) {
         wlr_seat_request_set_selection_event* event = static_cast<wlr_seat_request_set_selection_event*>(data);
 
         g_Feather->m_InputManager->onRequestSetSelection(event);
