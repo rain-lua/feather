@@ -6,11 +6,11 @@
 
 class Keyboard {
   public:
-    Keyboard(wlr_input_device* device, DeviceRuleConfig* rule = nullptr, bool standalone = true) {
-        init(device, rule, standalone);
+    Keyboard(wlr_input_device* device, DeviceRuleConfig* rule = nullptr) {
+        init(device, rule);
     }
 
-    void          init(wlr_input_device* device, DeviceRuleConfig* rule = nullptr, bool standalone = true);
+    void          init(wlr_input_device* device, DeviceRuleConfig* rule = nullptr);
 
     // ----------------------------------------------------
 
@@ -26,8 +26,6 @@ class Keyboard {
 
     int           m_repeatRate  = 0;
     int           m_repeatDelay = 0;
-
-    bool          m_standalone  = true;
 
     // ----------------------------------------------------
 
@@ -48,8 +46,8 @@ class KeyboardGroup {
 
     // ----------------------------------------------------
 
-    void                      add(wlr_keyboard* wlrKeyboard);
-    void                      remove(wlr_keyboard* wlrKeyboard);
+    void                       add(wlr_keyboard* wlrKeyboard);
+    void                       remove(wlr_keyboard* wlrKeyboard);
 
     // ----------------------------------------------------
 

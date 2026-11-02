@@ -9,7 +9,7 @@ XWayland::XWayland() {
     m_xwayland = wlr_xwayland_create(g_Feather->m_display, g_Feather->m_compositor, true);
 
     if (!m_xwayland) {
-        Logger::log(LogLevel::WARN, "Failed to create XWayland server!");
+        Logger::log(LogLevel::ERROR, "Failed to create XWayland server!");
     }
     // -------------------------
 #endif
