@@ -1,3 +1,4 @@
+
 #include "Logger.hpp"
 
 #include <chrono>
@@ -7,15 +8,12 @@
 #include <iostream>
 #include <unistd.h>
 
-#define CLR_RESET    "\033[0m"
-
-#define CLR_TIMER    "\033[37m"
-
-#define CLR_DEBUG    "\033[34m"
-#define CLR_INFO     "\033[32m"
-#define CLR_WARN     "\033[33m"
-#define CLR_ERROR    "\033[31m"
-#define CLR_CRITICAL "\033[1;31m"
+#define CLR_RESET  "\033[0m"
+#define CLR_WHITE  "\033[37m"
+#define CLR_GREEN  "\033[32m"
+#define CLR_YELLOW "\033[33m"
+#define CLR_RED    "\033[31m"
+#define CLR_CRIT   "\033[1;38;5;88m"
 
 bool Logger::useColor() {
     return isatty(STDOUT_FILENO);
@@ -41,60 +39,50 @@ const char* Logger::levelToString(LogLevel level) {
 const char* Logger::levelToColor(LogLevel level) {
     switch (level) {
         case LogLevel::DEBUG:
-            return CLR_DEBUG;
-        case LogLevel::INFO:
-            return CLR_INFO;
+            return CLR_GREEN;
         case LogLevel::WARN:
-            return CLR_WARN;
+            return CLR_YELLOW;
         case LogLevel::ERROR:
-            return CLR_ERROR;
+            return CLR_RED;
         case LogLevel::CRITICAL:
-            return CLR_CRITICAL;
+            return CLR_CRIT;
         default:
-            return CLR_RESET;
+            return CLR_WHITE;
     }
 }
 
-void Logger::verboseLogMessage(LogLevel level, const char* fmt, va_list args) {
+void Logger::logMessage(LogLevel level, const char* fmt, va_list args) {
     char buffer[1024];
     vsnprintf(buffer, sizeof(buffer), fmt, args);
 
-    const char*                           levelColor = useColor() ? levelToColor(level) : "";
-    const char*                           timerColor = useColor() ? CLR_TIMER : "";
-    const char*                           reset      = useColor() ? CLR_RESET : "";
+    const bool        isError    = level == LogLevel::ERROR || level == LogLevel::CRITICAL;
 
-    std::chrono::system_clock::time_point now        = std::chrono::system_clock::now();
-    std::chrono::milliseconds             ms         = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+    std::ostream&     out        = isError ? std::cerr : std::cout;
 
-    std::time_t                           inTimeT    = std::chrono::system_clock::to_time_t(now);
+    const bool        color      = isatty(isError ? STDERR_FILENO : STDOUT_FILENO);
 
-    std::tm                               tmBuf;
-    localtime_r(&inTimeT, &tmBuf);
+    const char*       levelColor = color ? levelToColor(level) : "";
+    const char*       reset      = color ? CLR_RESET : "";
 
-    std::ostream& out = (level == LogLevel::ERROR || level == LogLevel::CRITICAL) ? std::cerr : std::cout;
+    const auto        now        = std::chrono::system_clock::now();
 
-    if (useColor()) {
-        out << timerColor;
-    }
+    const auto        ms         = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
 
-    out << '[' << std::put_time(&tmBuf, "%H:%M:%S") << '.' << std::setw(3) << std::setfill('0') << ms.count() << ']';
+    const std::time_t time       = std::chrono::system_clock::to_time_t(now);
 
-    if (useColor()) {
-        out << reset;
-    }
+    std::tm           tmBuf{};
+    localtime_r(&time, &tmBuf);
 
-    if (useColor()) {
-        out << ' ' << levelColor << '[' << levelToString(level) << ']' << reset << ' ';
-    } else {
-        out << " [" << levelToString(level) << "] ";
-    }
+    out << (color ? CLR_WHITE : "") << '[' << std::put_time(&tmBuf, "%H:%M:%S") << '.' << std::setfill('0') << std::setw(3) << ms.count() << "] " << reset;
+    out << levelColor << '[' << levelToString(level) << ']' << reset << ' ';
 
-    out << buffer << std::endl;
+    out << buffer << '\n';
 }
 
 void Logger::log(LogLevel level, const char* fmt, ...) {
     va_list args;
+
     va_start(args, fmt);
-    verboseLogMessage(level, fmt, args);
+    logMessage(level, fmt, args);
     va_end(args);
 }
