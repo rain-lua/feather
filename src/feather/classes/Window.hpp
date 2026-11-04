@@ -1,39 +1,48 @@
 #pragma once
 
 #include "../../include/Defines.hpp"
+
 #include "../listener/Listener.hpp"
+#include "../math/Vector2D.hpp"
 
 class Window {
   public:
-    Window(wlr_xdg_toplevel* xdgToplevel) {
-        init(xdgToplevel);
+    Window(wlr_xdg_toplevel* toplevel);
+
+    wlr_xdg_toplevel* xdg() const {
+        return m_toplevel;
     };
 
-    // ----------------------------------------------------
+    wlr_xdg_surface* xdgSurface() const {
+        return m_toplevel->base;
+    }
 
-    void              init(wlr_xdg_toplevel* xdgToplevel);
+    wlr_surface* surface() const {
+        return m_toplevel->base->surface;
+    }
 
-    wlr_xdg_toplevel* m_xdgToplevel = nullptr;
-    wlr_scene_tree*   m_sceneTree   = nullptr;
+    bool        m_mapped = false;
 
-    // ----------------------------------------------------
+    Vector2D    m_pos;
 
-    static void       onMap(void* owner, void* data);
-    static void       onUnmap(void* owner, void* data);
-    static void       onCommit(void* owner, void* data);
-    static void       onDestroy(void* owner, void* data);
-    static void       onRequestMove(void* owner, void* data);
-    static void       onRequestResize(void* owner, void* data);
-    static void       onRequestMaximize(void* owner, void* data);
-    static void       onRequestFullscreen(void* owner, void* data);
+    static void map(void* owner, void* data);
+    static void unmap(void* owner, void* data);
+    static void commit(void* owner, void* data);
+    static void destroy(void* owner, void* data);
+    static void requestMove(void* owner, void* data);
+    static void requestResize(void* owner, void* data);
+    static void requestMaximize(void* owner, void* data);
+    static void requestFullscreen(void* owner, void* data);
+
+    Listener    m_map;
+    Listener    m_unmap;
+    Listener    m_commit;
+    Listener    m_destroy;
+    Listener    m_requestMove;
+    Listener    m_requestResize;
+    Listener    m_requestMaximize;
+    Listener    m_requestFullscreen;
 
   private:
-    Listener m_map;
-    Listener m_unmap;
-    Listener m_commit;
-    Listener m_destroy;
-    Listener m_requestMove;
-    Listener m_requestResize;
-    Listener m_requestMaximize;
-    Listener m_requestFullscreen;
+    wlr_xdg_toplevel* m_toplevel = nullptr;
 };

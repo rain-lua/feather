@@ -76,24 +76,17 @@ void Monitor::init(wlr_output* output) {
     m_requestState.connect(&output->events.request_state, this, &Monitor::onRequestState);
     m_destroy.connect(&output->events.destroy, this, &Monitor::onDestroy);
 
-    wlr_output_layout_output* lOutput     = wlr_output_layout_add_auto(g_Feather->m_outputLayout, output);
-    wlr_scene_output*         sceneOutput = wlr_scene_output_create(g_Feather->m_scene, output);
-
-    wlr_scene_output_layout_add_output(g_Feather->m_sceneLayout, lOutput, sceneOutput);
+    wlr_output_layout_add_auto(g_Feather->m_outputLayout, output);
 }
 
 void Monitor::onFrame(void* owner, void*) {
-    Monitor*          monitor     = static_cast<Monitor*>(owner);
+    Monitor* monitor = static_cast<Monitor*>(owner);
 
-    wlr_scene*        scene       = g_Feather->m_scene;
-    wlr_scene_output* sceneOutput = wlr_scene_get_scene_output(scene, monitor->m_wlrOutput);
+    if (!monitor || !monitor->m_wlrOutput) {
+        return;
+    }
 
-    wlr_scene_output_commit(sceneOutput, nullptr);
-
-    timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-
-    wlr_scene_output_send_frame_done(sceneOutput, &now);
+    g_Feather->m_FRenderer->renderMonitor(monitor);
 }
 
 void Monitor::onDestroy(void* owner, void*) {

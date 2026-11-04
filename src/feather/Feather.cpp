@@ -52,12 +52,9 @@ Feather::Feather() {
         throw std::runtime_error("Failed to create allocator!");
     }
 
-    m_scene       = wlr_scene_create();
-    m_sceneLayout = wlr_scene_attach_output_layout(m_scene, m_outputLayout);
+    m_xdgShell = wlr_xdg_shell_create(m_display, 3);
 
-    m_xdgShell    = wlr_xdg_shell_create(m_display, 3);
-
-    m_cursor      = wlr_cursor_create();
+    m_cursor   = wlr_cursor_create();
     wlr_cursor_attach_output_layout(m_cursor, m_outputLayout);
 
     m_xcursorManager = wlr_xcursor_manager_create(nullptr, 24);
@@ -75,6 +72,7 @@ Feather::~Feather() {
 }
 
 bool Feather::initialize() {
+    m_FRenderer     = std::make_unique<FRenderer>();
     m_XWayland      = std::make_unique<XWayland>();
 
     m_ConfigManager = std::make_unique<ConfigManager>();
@@ -209,8 +207,7 @@ void Feather::cleanup() {
 
     m_windows.clear();
 
-    m_InputManager->clearVecs();
-    m_InputManager->destroyKeyboardGroup();
+    m_InputManager->clear();
 
     m_outputs.clear();
 
@@ -242,11 +239,11 @@ void Feather::cleanup() {
     m_ConfigManager = nullptr;
 
     m_XWayland      = nullptr;
+    m_FRenderer     = nullptr;
 
     wlr_xcursor_manager_destroy(m_xcursorManager);
     wlr_cursor_destroy(m_cursor);
 
-    wlr_scene_node_destroy(&m_scene->tree.node);
     wlr_allocator_destroy(m_allocator);
     wlr_renderer_destroy(m_renderer);
     wlr_backend_destroy(m_backend);
@@ -254,67 +251,105 @@ void Feather::cleanup() {
 }
 
 Window* Feather::findWindowAt(double lx, double ly, wlr_surface** surface, double* sx, double* sy) {
-    wlr_scene_node* node = wlr_scene_node_at(&m_scene->tree.node, lx, ly, sx, sy);
-
-    if (node == nullptr || node->type != WLR_SCENE_NODE_BUFFER) {
-        return nullptr;
+    if (surface) {
+        *surface = nullptr;
     }
 
-    wlr_scene_buffer*  sceneBuffer  = wlr_scene_buffer_from_node(node);
-    wlr_scene_surface* sceneSurface = wlr_scene_surface_try_from_buffer(sceneBuffer);
+    for (auto it = m_windows.rbegin(); it != m_windows.rend(); ++it) {
+        Window* window = it->get();
 
-    if (!sceneSurface) {
-        return nullptr;
+        if (!window) {
+            continue;
+        }
+
+        wlr_box      geometry = window->xdgSurface()->current.geometry;
+
+        double       windowX  = lx - window->m_pos.x + geometry.x;
+        double       windowY  = ly - window->m_pos.y + geometry.y;
+
+        double       subX, subY;
+
+        wlr_surface* found = wlr_xdg_surface_surface_at(window->xdgSurface(), windowX, windowY, &subX, &subY);
+
+        if (!found) {
+            continue;
+        }
+
+        if (surface) {
+            *surface = found;
+        }
+
+        if (sx) {
+            *sx = subX;
+        }
+
+        if (sy) {
+            *sy = subY;
+        }
+
+        return window;
     }
 
-    *surface             = sceneSurface->surface;
-
-    wlr_scene_tree* tree = node->parent;
-
-    while (tree != nullptr && tree->node.data == nullptr) {
-        tree = tree->node.parent;
-    }
-
-    return static_cast<Window*>(tree->node.data);
+    return nullptr;
 }
 
 void Feather::focusWindow(Window* window) {
-    if (window == nullptr) {
+    if (m_focusedWindow == window) {
         return;
     }
 
-    wlr_seat*    seat        = m_seat;
-    wlr_surface* prevSurface = seat->keyboard_state.focused_surface;
-    wlr_surface* surface     = window->m_xdgToplevel->base->surface;
+    Window* previous = nullptr;
 
-    if (prevSurface == surface) {
-        return;
-    }
-
-    if (prevSurface) {
-        wlr_xdg_toplevel* prevWindow = wlr_xdg_toplevel_try_from_wlr_surface(prevSurface);
-
-        if (prevWindow != nullptr) {
-            wlr_xdg_toplevel_set_activated(prevWindow, false);
+    for (const std::unique_ptr<Window>& current : m_windows) {
+        if (current.get() == m_focusedWindow) {
+            previous = current.get();
+            break;
         }
     }
 
-    wlr_keyboard* keyboard = wlr_seat_get_keyboard(seat);
-
-    wlr_scene_node_raise_to_top(&window->m_sceneTree->node);
-
-    m_focusedWindow = window;
-    wlr_xdg_toplevel_set_activated(window->m_xdgToplevel, true);
-
-    if (keyboard != nullptr) {
-        wlr_seat_keyboard_notify_enter(seat, surface, keyboard->keycodes, keyboard->num_keycodes, &keyboard->modifiers);
+    if (previous && previous->m_mapped) {
+        wlr_xdg_toplevel_set_activated(previous->xdg(), false);
     }
-}
 
-void Feather::closeWindow(Window* window) {
-    if (window == nullptr || window->m_xdgToplevel == nullptr) {
+    m_focusedWindow = nullptr;
+
+    if (!window || !window->m_mapped) {
+        wlr_seat_keyboard_clear_focus(m_seat);
+
         return;
     }
 
-    wlr_xdg_toplevel_send_close(window->m_xdgToplevel);
+    auto it = std::find_if(m_windows.begin(), m_windows.end(), [window](const std::unique_ptr<Window>& current) {
+        return current.get() == window;
+    });
+
+    if (it == m_windows.end()) {
+        return;
+    }
+
+    if (std::next(it) != m_windows.end()) {
+        std::rotate(it, std::next(it), m_windows.end());
+    }
+
+    m_focusedWindow = window;
+
+    wlr_xdg_toplevel_set_activated(window->xdg(), true);
+
+    wlr_keyboard* keyboard = wlr_seat_get_keyboard(m_seat);
+
+    if (!keyboard) {
+        wlr_seat_keyboard_clear_focus(m_seat);
+
+        return;
+    }
+
+    wlr_seat_keyboard_notify_enter(m_seat, window->surface(), keyboard->keycodes, keyboard->num_keycodes, &keyboard->modifiers);
+}
+
+void Feather::closeWindow(Window* window) {
+    if (window == nullptr || window->xdg() == nullptr) {
+        return;
+    }
+
+    wlr_xdg_toplevel_send_close(window->xdg());
 }
