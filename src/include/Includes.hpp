@@ -17,6 +17,8 @@ extern "C" {
     #include <wlr/backend.h>
     #include <wlr/render/allocator.h>
     #include <wlr/render/wlr_renderer.h>
+    #include <wlr/render/pass.h>
+    #include <wlr/render/swapchain.h>
 
     #include <wlr/interfaces/wlr_keyboard.h>
 

@@ -11,6 +11,8 @@
 
 #include "xwayland/XWayland.hpp"
 
+#include "render/Renderer.hpp"
+
 #include "classes/devices/Keyboard.hpp"
 #include "classes/devices/Pointer.hpp"
 #include "classes/output/Monitor.hpp"
@@ -47,9 +49,6 @@ class Feather {
     wlr_data_device_manager*              m_dataDeviceManager;
     wlr_output_layout*                    m_outputLayout;
 
-    wlr_scene*                            m_scene;
-    wlr_scene_output_layout*              m_sceneLayout;
-
     wlr_xdg_shell*                        m_xdgShell;
     wlr_xdg_decoration_manager_v1*        m_xdgDecorationManager;
 
@@ -58,6 +57,7 @@ class Feather {
 
     wlr_seat*                             m_seat;
 
+    std::unique_ptr<FRenderer>            m_FRenderer;
     std::unique_ptr<XWayland>             m_XWayland;
 
     std::unique_ptr<ConfigManager>        m_ConfigManager;
