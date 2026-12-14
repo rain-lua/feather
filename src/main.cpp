@@ -15,7 +15,8 @@ int main(int argc, char** argv) {
     }
 
     if (runningElevated && !allowRoot) {
-        Logger::log(LogLevel::CRITICAL, "Running with elevated privileges is forbidden unless --allow-root is specified.");
+        Logger::log(LogLevel::CRITICAL, "Running with elevated privileges is forbidden unless "
+                                        "--allow-root is specified.");
         return 1;
     }
 

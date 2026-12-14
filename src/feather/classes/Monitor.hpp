@@ -1,7 +1,8 @@
 #pragma once
 
-#include "../../../include/Defines.hpp"
-#include "../../listener/Listener.hpp"
+#include "../../include/Defines.hpp"
+#include "../common/Vector2D.hpp"
+#include "../listener/Listener.hpp"
 
 class Monitor {
   public:
@@ -16,6 +17,8 @@ class Monitor {
     wlr_output* m_wlrOutput = nullptr;
 
     std::string m_name      = "";
+
+    Vector2D    m_size;
 
     // ----------------------------------------------------
 

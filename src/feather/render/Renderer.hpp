@@ -1,24 +1,31 @@
 #pragma once
 
-#include "../../include/Defines.hpp"
+#include "gles2/resources/Renderbuffer.hpp"
 
+#include "../classes/Monitor.hpp"
 #include "../classes/Window.hpp"
-#include "../classes/output/Monitor.hpp"
+
+#include <memory>
+#include <vector>
 
 struct RenderData {
-    wlr_render_pass* pass = nullptr;
+    timespec*    when;
 
-    double           x    = 0.0;
-    double           y    = 0.0;
+    wlr_surface* surface;
+
+    double       x, y;
 };
 
 class FRenderer {
   public:
-    void renderMonitor(Monitor* monitor);
+    void                                       renderMonitor(Monitor* monitor);
+    void                                       renderWindow(Window* window, timespec* now);
+
+    Renderbuffer*                              createRB(wlr_buffer* buffer);
+
+    Renderbuffer*                              m_currentRB;
+    std::vector<std::unique_ptr<Renderbuffer>> m_renderbuffers;
 
   private:
-    void        renderWindow(Monitor* monitor, Window* window, wlr_render_pass* pass);
-
-    static void sendFrameDone(wlr_surface* surface, int sx, int sy, void* data);
-    static void renderSurface(wlr_surface* surface, int sx, int sy, void* data);
+    static void renderSurface(wlr_surface* surface, int x, int y, void* data);
 };
