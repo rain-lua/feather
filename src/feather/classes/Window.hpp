@@ -2,8 +2,8 @@
 
 #include "../../include/Defines.hpp"
 
+#include "../common/Vector2D.hpp"
 #include "../listener/Listener.hpp"
-#include "../math/Vector2D.hpp"
 
 class Window {
   public:

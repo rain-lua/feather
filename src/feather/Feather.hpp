@@ -4,20 +4,19 @@
 
 #include "../config/ConfigManager.hpp"
 
-#include "listener/Listener.hpp"
-
 #include "layout/LayoutManager.hpp"
 #include "managers/InputManager.hpp"
 
 #include "xwayland/XWayland.hpp"
 
+#include "render/EGL.hpp"
 #include "render/Renderer.hpp"
+#include "render/gles2/GLES2.hpp"
 
-#include "classes/devices/Keyboard.hpp"
-#include "classes/devices/Pointer.hpp"
-#include "classes/output/Monitor.hpp"
-
+#include "classes/Monitor.hpp"
 #include "classes/Window.hpp"
+
+#include "misc/Misc.hpp"
 
 class Feather {
   public:
@@ -49,6 +48,8 @@ class Feather {
     wlr_data_device_manager*              m_dataDeviceManager;
     wlr_output_layout*                    m_outputLayout;
 
+    wlr_egl*                              m_egl;
+
     wlr_xdg_shell*                        m_xdgShell;
     wlr_xdg_decoration_manager_v1*        m_xdgDecorationManager;
 
@@ -57,12 +58,16 @@ class Feather {
 
     wlr_seat*                             m_seat;
 
+    std::unique_ptr<FEGL>                 m_FEGL;
+    std::unique_ptr<GLES2>                m_GLES2;
     std::unique_ptr<FRenderer>            m_FRenderer;
     std::unique_ptr<XWayland>             m_XWayland;
 
     std::unique_ptr<ConfigManager>        m_ConfigManager;
     std::unique_ptr<InputManager>         m_InputManager;
     std::unique_ptr<LayoutManager>        m_LayoutManager;
+
+    int                                   m_drmFD;
 
     bool                                  m_cleaningUp;
 

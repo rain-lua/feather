@@ -2,16 +2,33 @@
 
 #include "../Feather.hpp"
 
-void FRenderer::sendFrameDone(wlr_surface* surface, int, int, void* data) {
-    timespec* when = static_cast<timespec*>(data);
+#include "../../debug/Logger.hpp"
+#include "../common/Box.hpp"
 
-    wlr_surface_send_frame_done(surface, when);
+#include "gles2/resources/Renderbuffer.hpp"
+
+#include <utility>
+
+Renderbuffer* FRenderer::createRB(wlr_buffer* buffer) {
+    for (std::unique_ptr<Renderbuffer>& rb : m_renderbuffers) {
+        if (rb && rb->buf() == buffer) {
+            return rb.get();
+        }
+    }
+
+    std::unique_ptr<Renderbuffer> rb = std::make_unique<Renderbuffer>();
+
+    if (!rb->create(buffer)) {
+        return nullptr;
+    }
+
+    return m_renderbuffers.emplace_back(std::move(rb)).get();
 }
 
 void FRenderer::renderSurface(wlr_surface* surface, int sx, int sy, void* data) {
-    RenderData* renderData = static_cast<RenderData*>(data);
-
-    if (!surface || !renderData || !renderData->pass) {
+    const RenderData* renderData = static_cast<RenderData*>(data);
+    
+    if (!surface) {
         return;
     }
 
@@ -21,46 +38,29 @@ void FRenderer::renderSurface(wlr_surface* surface, int sx, int sy, void* data) 
         return;
     }
 
-    wlr_fbox sourceBox{};
+    Texture           tex        = {texture};
+    const Box         box        = {renderData->x + sx, renderData->y + sy, static_cast<double>(surface->current.width), static_cast<double>(surface->current.height)};
 
-    wlr_surface_get_buffer_source_box(surface, &sourceBox);
+    g_Feather->m_GLES2->renderTexture(&tex, box, 1.0f);
 
-    wlr_render_texture_options options{};
-
-    options.texture        = texture;
-    options.src_box        = sourceBox;
-
-    options.dst_box.x      = renderData->x + sx;
-    options.dst_box.y      = renderData->y + sy;
-
-    options.dst_box.width  = surface->current.width;
-    options.dst_box.height = surface->current.height;
-
-    options.transform      = surface->current.transform;
-
-    options.filter_mode    = WLR_SCALE_FILTER_BILINEAR;
-    options.blend_mode     = WLR_RENDER_BLEND_MODE_PREMULTIPLIED;
-
-    wlr_render_pass_add_texture(renderData->pass, &options);
+    wlr_surface_send_frame_done(surface, renderData->when);
 }
 
-void FRenderer::renderWindow(Monitor* monitor, Window* window, wlr_render_pass* pass) {
-    if (!monitor || !window || !window->m_mapped || !window->xdg()) {
+void FRenderer::renderWindow(Window* window, timespec* when) {
+    if (!window || !window->m_mapped) {
         return;
     }
 
-    if (!window->surface()) {
-        return;
-    }
+    RenderData data      = {when};
 
-    RenderData data;
+    data.surface         = window->surface();
 
-    data.pass = pass;
+    const Vector2D& pos  = window->m_pos;
 
-    data.x    = window->m_pos.x;
-    data.y    = window->m_pos.y;
+    data.x               = pos.m_x;
+    data.y               = pos.m_y;
 
-    wlr_surface_for_each_surface(window->surface(), renderSurface, &data);
+    wlr_surface_for_each_surface(data.surface, renderSurface, &data);
 }
 
 void FRenderer::renderMonitor(Monitor* monitor) {
@@ -74,56 +74,61 @@ void FRenderer::renderMonitor(Monitor* monitor) {
         return;
     }
 
-    wlr_output_state state{};
-    wlr_output_state_init(&state);
-
-    wlr_render_pass* pass = wlr_output_begin_render_pass(output, &state, nullptr);
-
-    if (!pass) {
-        wlr_output_state_finish(&state);
-
-        return;
-    }
-
-    wlr_render_rect_options background{};
-
-    // let's make a default background
-
-    background.box        = {.x = 0, .y = 0, .width = output->width, .height = output->height};
-    background.color      = {.r = 0.1f, .g = 0.1f, .b = 0.1f, .a = 1.0f};
-
-    background.blend_mode = WLR_RENDER_BLEND_MODE_NONE;
-
-    wlr_render_pass_add_rect(pass, &background);
-
-    for (const std::unique_ptr<Window>& window : g_Feather->m_windows) {
-        renderWindow(monitor, window.get(), pass);
-    }
-
-    wlr_output_add_software_cursors_to_render_pass(output, pass, nullptr);
-
-    if (!wlr_render_pass_submit(pass)) {
-        wlr_output_state_finish(&state);
-
-        return;
-    }
-
-    wlr_output_commit_state(output, &state);
-
     timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
 
-    for (const std::unique_ptr<Window>& window : g_Feather->m_windows) {
-        if (!window->m_mapped || !window->xdg()) {
-            continue;
-        }
-
-        if (!window->surface()) {
-            continue;
-        }
-
-        wlr_surface_for_each_surface(window->surface(), sendFrameDone, &now);
+    if (!g_Feather->m_FEGL->makeCurrent()) {
+        Logger::log(LogLevel::ERROR, "Could not make EGL context current!");
+        return;
     }
 
+    wlr_output_state state;
+    wlr_output_state_init(&state);
+
+    if (!wlr_output_configure_primary_swapchain(output, &state, &output->swapchain)) {
+        wlr_output_state_finish(&state);
+        return;
+    }
+
+    wlr_buffer*   buffer = wlr_swapchain_acquire(output->swapchain);
+    Renderbuffer* rb     = createRB(buffer);
+
+    if (!rb) {
+        Logger::log(LogLevel::ERROR, "Failed to create renderbuffer!");
+
+        wlr_buffer_unlock(buffer);
+        wlr_output_state_finish(&state);
+
+        return;
+    }
+
+    rb->bind();
+
+    m_currentRB = rb;
+
+    if (!g_Feather->m_GLES2->begin(monitor)) {
+        Logger::log(LogLevel::ERROR, "GLES2::begin() failed!");
+
+        wlr_buffer_unlock(buffer);
+        wlr_output_state_finish(&state);
+
+        return;
+    }
+
+    for (const std::unique_ptr<Window>& window : g_Feather->m_windows) {
+        if (!window || !window->surface()) {
+            continue;
+        }
+
+        renderWindow(window.get(), &now);
+    }
+
+    g_Feather->m_GLES2->end();
+
+    wlr_output_state_set_buffer(&state, buffer);
+
+    wlr_buffer_unlock(buffer);
+
+    wlr_output_commit_state(output, &state);
     wlr_output_state_finish(&state);
 }

@@ -2,7 +2,13 @@
 
 #include <cstdarg>
 
-enum class LogLevel { DEBUG, INFO, WARN, ERROR, CRITICAL };
+enum class LogLevel {
+    DEBUG,
+    INFO,
+    WARN,
+    ERROR,
+    CRITICAL
+};
 
 class Logger {
   public:

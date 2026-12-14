@@ -19,7 +19,8 @@ AlignConsecutiveMacros:
     AcrossEmptyLines: true
     AcrossComments:   true
 
-IndentCaseLabels: true
+AllowShortEnumsOnASingleLine: false
+IndentCaseLabels:             true
 
 AllowShortFunctionsOnASingleLine: Empty
 

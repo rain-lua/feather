@@ -31,7 +31,13 @@ Feather::Feather() {
         throw std::runtime_error("Failed to create backend!");
     }
 
-    m_renderer = wlr_renderer_autocreate(m_backend);
+    m_drmFD = wlr_backend_get_drm_fd(m_backend);
+
+    if (!m_drmFD) {
+        throw std::runtime_error("Couldn't return the DRM File Descriptor (DRMFD) from m_backend!");
+    }
+
+    m_renderer = wlr_gles2_renderer_create_with_drm_fd(m_drmFD);
 
     if (!m_renderer) {
         throw std::runtime_error("Failed to create renderer!");
@@ -50,6 +56,12 @@ Feather::Feather() {
 
     if (!m_allocator) {
         throw std::runtime_error("Failed to create allocator!");
+    }
+
+    m_egl = wlr_gles2_renderer_get_egl(m_renderer);
+
+    if (!m_egl) {
+        throw std::runtime_error("m_egl nullptr!");
     }
 
     m_xdgShell = wlr_xdg_shell_create(m_display, 3);
@@ -72,6 +84,8 @@ Feather::~Feather() {
 }
 
 bool Feather::initialize() {
+    m_FEGL          = std::make_unique<FEGL>();
+    m_GLES2         = std::make_unique<GLES2>();
     m_FRenderer     = std::make_unique<FRenderer>();
     m_XWayland      = std::make_unique<XWayland>();
 
@@ -264,8 +278,8 @@ Window* Feather::findWindowAt(double lx, double ly, wlr_surface** surface, doubl
 
         wlr_box      geometry = window->xdgSurface()->current.geometry;
 
-        double       windowX  = lx - window->m_pos.x + geometry.x;
-        double       windowY  = ly - window->m_pos.y + geometry.y;
+        double       windowX  = lx - window->m_pos.m_x + geometry.x;
+        double       windowY  = ly - window->m_pos.m_y + geometry.y;
 
         double       subX, subY;
 
@@ -298,48 +312,24 @@ void Feather::focusWindow(Window* window) {
         return;
     }
 
-    Window* previous = nullptr;
-
-    for (const std::unique_ptr<Window>& current : m_windows) {
-        if (current.get() == m_focusedWindow) {
-            previous = current.get();
-            break;
-        }
-    }
-
-    if (previous && previous->m_mapped) {
-        wlr_xdg_toplevel_set_activated(previous->xdg(), false);
+    if (m_focusedWindow && m_focusedWindow->m_mapped) {
+        wlr_xdg_toplevel_set_activated(m_focusedWindow->xdg(), false);
     }
 
     m_focusedWindow = nullptr;
 
     if (!window || !window->m_mapped) {
         wlr_seat_keyboard_clear_focus(m_seat);
-
         return;
-    }
-
-    auto it = std::find_if(m_windows.begin(), m_windows.end(), [window](const std::unique_ptr<Window>& current) {
-        return current.get() == window;
-    });
-
-    if (it == m_windows.end()) {
-        return;
-    }
-
-    if (std::next(it) != m_windows.end()) {
-        std::rotate(it, std::next(it), m_windows.end());
     }
 
     m_focusedWindow = window;
-
     wlr_xdg_toplevel_set_activated(window->xdg(), true);
 
     wlr_keyboard* keyboard = wlr_seat_get_keyboard(m_seat);
 
     if (!keyboard) {
         wlr_seat_keyboard_clear_focus(m_seat);
-
         return;
     }
 

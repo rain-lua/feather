@@ -8,9 +8,9 @@ option(ENABLE_ASAN  "Enable AddressSanitizer"           FALSE)
 option(ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer" FALSE)
 option(XWAYLAND     "Enable XWayland support"           TRUE)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD          23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_EXTENSIONS        OFF)
 
 find_package(PkgConfig REQUIRED)
 
@@ -18,6 +18,9 @@ pkg_check_modules(WLROOTS           REQUIRED IMPORTED_TARGET wlroots-0.20)
 pkg_check_modules(WAYLAND_SERVER    REQUIRED IMPORTED_TARGET wayland-server)
 pkg_check_modules(XKBCOMMON         REQUIRED IMPORTED_TARGET xkbcommon) 
 pkg_check_modules(LUA               REQUIRED IMPORTED_TARGET lua5.5)
+pkg_check_modules(EGL               REQUIRED IMPORTED_TARGET egl)
+pkg_check_modules(GLES2             REQUIRED IMPORTED_TARGET glesv2)
+pkg_check_modules(LIBDRM            REQUIRED IMPORTED_TARGET libdrm)
 
 pkg_check_modules(WAYLAND_PROTOCOLS REQUIRED wayland-protocols)
 
@@ -102,12 +105,15 @@ target_link_libraries(feather PRIVATE
     PkgConfig::WAYLAND_SERVER
     PkgConfig::XKBCOMMON
     PkgConfig::LUA
+    PkgConfig::EGL
+    PkgConfig::GLES2
+    PkgConfig::LIBDRM
 )
 
 if(XWAYLAND)
     target_link_libraries(feather PRIVATE PkgConfig::XCB PkgConfig::XCB_ICCCM)
 else()
-    message(STATUS "[XWayland] Building without XWayland support")
+    message(STATUS "Building without XWayland support!")
 endif()
 
 install(TARGETS feather RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
