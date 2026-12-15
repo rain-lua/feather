@@ -4,8 +4,10 @@
 #include "../feather/Feather.hpp"
 
 #include <cstdlib>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
+#include <signal.h>
 
 #include "Default.hpp"
 
@@ -412,7 +414,7 @@ void ConfigManager::parseTable(int index, Branch* branch) {
             continue;
         }
 
-        Logger::log(LogLevel::DEBUG, "Unknown config key ignored: %s", key.c_str());
+        Logger::log(LogLevel::WARN, "Unknown config key ignored: %s", key.c_str());
         lua_pop(m_state, 1);
     }
 }

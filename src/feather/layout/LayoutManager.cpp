@@ -1,3 +1,4 @@
+
 #include "LayoutManager.hpp"
 
 #include "../../debug/Logger.hpp"
@@ -25,41 +26,55 @@ void LayoutManager::tile() {
     wlr_box box;
     wlr_output_layout_get_box(g_Feather->m_outputLayout, nullptr, &box);
 
-    const int width  = box.width;
-    const int height = box.height;
+    std::vector<Window*> windows;
 
-    if (m_layout != "master") {
-        return;
+    for (std::unique_ptr<Window>& w : g_Feather->m_windows) {
+        Window* window = w.get();
+
+        if (!window || !window->m_mapped) {
+            continue;
+        }
+
+        windows.push_back(window);
     }
 
-    const size_t count  = g_Feather->m_windows.size();
+    const size_t count = windows.size();
 
-    Window*      master = g_Feather->m_windows.back().get();
+    if (count == 0) {
+        return;
+    }
 
     if (count == 1) {
-        wlr_scene_node_set_position(&master->m_sceneTree->node, box.x, box.y);
+        Window* window = windows[0];
 
-        wlr_xdg_toplevel_set_size(master->m_xdgToplevel, width, height);
+        window->m_pos  = Vector2D(box.x, box.y);
+
+        wlr_xdg_toplevel_set_size(window->xdg(), box.width, box.height);
 
         return;
     }
 
-    const int masterWidth = static_cast<int>(width * m_masterFact);
-    const int stackWidth  = width - masterWidth;
-    const int stackCount  = static_cast<int>(count - 1);
+    const int masterWidth = std::clamp(static_cast<int>(box.width * m_masterFact), 1, box.width - 1);
+    const int stackWidth  = box.width - masterWidth;
 
-    wlr_scene_node_set_position(&master->m_sceneTree->node, box.x, box.y);
+    Window*   master      = windows[0];
 
-    wlr_xdg_toplevel_set_size(master->m_xdgToplevel, masterWidth, height);
+    master->m_pos         = Vector2D(box.x, box.y);
 
-    for (int i = 0; i < stackCount; ++i) {
-        Window*   window = g_Feather->m_windows[i].get();
+    wlr_xdg_toplevel_set_size(master->xdg(), masterWidth, box.height);
 
-        const int y1     = (i * height) / stackCount;
-        const int y2     = ((i + 1) * height) / stackCount;
+    const size_t stackCount = count - 1;
 
-        wlr_scene_node_set_position(&window->m_sceneTree->node, box.x + masterWidth, box.y + y1);
+    for (size_t i = 0; i < stackCount; ++i) {
+        Window*   window       = windows[i + 1];
 
-        wlr_xdg_toplevel_set_size(window->m_xdgToplevel, stackWidth, y2 - y1);
+        const int y1           = (i * box.height) / stackCount;
+        const int y2           = ((i + 1) * box.height) / stackCount;
+
+        const int windowHeight = y2 - y1;
+
+        window->m_pos          = Vector2D(box.x + masterWidth, box.y + y1);
+
+        wlr_xdg_toplevel_set_size(window->xdg(), stackWidth, windowHeight);
     }
 }

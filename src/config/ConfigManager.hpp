@@ -1,19 +1,20 @@
 #pragma once
 
-#include <cstdint>
-#include <fcntl.h>
 #include <lua.hpp>
 #include <memory>
 #include <optional>
-#include <signal.h>
 #include <string>
-#include <sys/types.h>
 #include <unordered_map>
 #include <vector>
 
 class Leaf {
   public:
-    enum Type { INT, FLOAT, BOOL, STRING };
+    enum Type {
+        INT,
+        FLOAT,
+        BOOL,
+        STRING
+    };
 
     Type        m_type;
 

@@ -4,10 +4,9 @@
 #include "../../Feather.hpp"
 #include "../../misc/Misc.hpp"
 
-void Keyboard::init(wlr_input_device* device, DeviceRuleConfig* rule, bool standalone) {
+void Keyboard::init(wlr_input_device* device, DeviceRuleConfig* rule) {
     Logger::log(LogLevel::INFO, "--- New Keyboard Connected: %s ---", device->name);
 
-    m_standalone  = standalone;
     m_name        = device->name;
 
     m_wlrKeyboard = wlr_keyboard_from_input_device(device);
@@ -83,7 +82,7 @@ KeyboardGroup::KeyboardGroup() {
 
     m_wlrGroup->data = this;
 
-    m_keyboard       = std::make_unique<Keyboard>(&m_wlrGroup->keyboard.base, nullptr, false);
+    m_keyboard       = std::make_unique<Keyboard>(&m_wlrGroup->keyboard.base);
 }
 
 KeyboardGroup::~KeyboardGroup() {

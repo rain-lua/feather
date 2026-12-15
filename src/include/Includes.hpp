@@ -15,8 +15,15 @@
 
 extern "C" {
     #include <wlr/backend.h>
+
     #include <wlr/render/allocator.h>
     #include <wlr/render/wlr_renderer.h>
+    #include <wlr/render/pass.h>
+    #include <wlr/render/swapchain.h>
+    #include <wlr/render/egl.h>
+    #include <wlr/render/gles2.h>
+    #include <wlr/render/dmabuf.h>
+    #include <wlr/render/wlr_texture.h>
 
     #include <wlr/interfaces/wlr_keyboard.h>
 
@@ -35,12 +42,13 @@ extern "C" {
     #include <wlr/types/wlr_seat.h>
     #include <wlr/types/wlr_subcompositor.h>
     #include <wlr/types/wlr_xcursor_manager.h>
-    #include <wlr/types/wlr_xdg_decoration_v1.h>
     #include <wlr/types/wlr_xdg_shell.h>
+    #include <wlr/types/wlr_xdg_decoration_v1.h>
 
     // ----------------------------------------------------
 
     #include <wlr/util/log.h>
+    #include <wlr/util/transform.h>
 
     #ifdef XWAYLAND
     #include <wlr/xwayland.h>

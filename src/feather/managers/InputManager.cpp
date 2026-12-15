@@ -22,12 +22,10 @@ void InputManager::onNewInput(wlr_input_device* device) {
     g_Feather->m_InputManager->updateCaps();
 }
 
-void InputManager::clearVecs() {
+void InputManager::clear() {
     m_pointers.clear();
     m_keyboards.clear();
-}
 
-void InputManager::destroyKeyboardGroup() {
     m_keyboardGroup = nullptr;
 }
 
@@ -67,12 +65,10 @@ void InputManager::reapplyKeyboards() {
     for (const std::unique_ptr<Keyboard>& keyboard : m_keyboards) {
         DeviceRuleConfig* rule = g_Feather->m_ConfigManager->getDeviceRuleConfig(keyboard->m_wlrKeyboard->base.name);
 
-        if (keyboard->m_standalone) {
-            if (rule) {
-                applyKeyboardConfig(keyboard.get(), rule);
-            } else {
-                keyboardsToGroup.push_back(keyboard.get());
-            }
+        if (rule) {
+            applyKeyboardConfig(keyboard.get(), rule);
+        } else {
+            keyboardsToGroup.push_back(keyboard.get());
         }
     }
 
@@ -91,7 +87,8 @@ void InputManager::reapplyKeyboards() {
             wlr_keyboard_set_keymap(keyboard, m_keyboardGroup->m_keyboard->m_wlrKeyboard->keymap);
         }
 
-        if (keyboard->repeat_info.rate != m_keyboardGroup->m_keyboard->m_repeatRate || keyboard->repeat_info.delay != m_keyboardGroup->m_keyboard->m_repeatDelay) {
+        if (keyboard->repeat_info.rate != m_keyboardGroup->m_keyboard->m_repeatRate ||
+            keyboard->repeat_info.delay != m_keyboardGroup->m_keyboard->m_repeatDelay) {
             wlr_keyboard_set_repeat_info(keyboard, m_keyboardGroup->m_keyboard->m_repeatRate, m_keyboardGroup->m_keyboard->m_repeatDelay);
         }
     }
@@ -107,10 +104,8 @@ void InputManager::applyKeyboardConfig(Keyboard* keyboard, DeviceRuleConfig* con
     const int         repeatRate  = config ? config->m_repeatRate : g_Feather->m_ConfigManager->getInt("input.keyboard.repeat_rate");
     const int         repeatDelay = config ? config->m_repeatDelay : g_Feather->m_ConfigManager->getInt("input.keyboard.repeat_delay");
 
-    const bool        standalone = config ? true : false;
-
     const bool        unchanged = keyboard->m_rules == rules && keyboard->m_model == model && keyboard->m_layout == layout && keyboard->m_variant == variant &&
-                                  keyboard->m_options == options && keyboard->m_repeatRate == repeatRate && keyboard->m_repeatDelay == repeatDelay && keyboard->m_standalone == standalone;
+                                  keyboard->m_options == options && keyboard->m_repeatRate == repeatRate && keyboard->m_repeatDelay == repeatDelay;
 
     // nothing changed so let's return early
     if (unchanged) {
@@ -133,8 +128,6 @@ void InputManager::applyKeyboardConfig(Keyboard* keyboard, DeviceRuleConfig* con
 
     keyboard->m_repeatRate  = repeatRate;
     keyboard->m_repeatDelay = repeatDelay;
-
-    keyboard->m_standalone = standalone;
 
     xkb_context* context    = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
 
@@ -290,41 +283,28 @@ void InputManager::resetCursorMode() {
 }
 
 void InputManager::processCursorMotion(uint32_t time) {
-    if (m_cursorMode == CURSOR_MOVE) {
+    if (m_cursorMode == CURSOR_MOVE || m_cursorMode == CURSOR_RESIZE) {
         return;
     }
 
-    if (m_cursorMode == CURSOR_RESIZE) {
-        return;
-    }
+    wlr_seat*    seat    = g_Feather->m_seat;
+    wlr_surface* surface = nullptr;
 
-    double          sx;
-    double          sy;
+    double       sx      = 0.0;
+    double       sy      = 0.0;
 
-    wlr_seat*       seat    = g_Feather->m_seat;
-    wlr_surface*    surface = nullptr;
+    g_Feather->findWindowAt(g_Feather->m_cursor->x, g_Feather->m_cursor->y, &surface, &sx, &sy);
 
-    wlr_scene_node* node    = wlr_scene_node_at(&g_Feather->m_scene->tree.node, g_Feather->m_cursor->x, g_Feather->m_cursor->y, &sx, &sy);
-
-    if (!node) {
+    if (!surface) {
         wlr_cursor_set_xcursor(g_Feather->m_cursor, g_Feather->m_xcursorManager, "default");
-    }
 
-    if (node && node->type == WLR_SCENE_NODE_BUFFER) {
-        wlr_scene_buffer*  scene_buffer  = wlr_scene_buffer_from_node(node);
-
-        wlr_scene_surface* scene_surface = wlr_scene_surface_try_from_buffer(scene_buffer);
-
-        if (scene_surface) {
-            surface = scene_surface->surface;
-        }
-    }
-
-    if (surface) {
-        wlr_seat_pointer_notify_enter(seat, surface, sx, sy);
-
-        wlr_seat_pointer_notify_motion(seat, time, sx, sy);
-    } else {
         wlr_seat_pointer_clear_focus(seat);
+        return;
     }
+
+    if (seat->pointer_state.focused_surface != surface) {
+        wlr_seat_pointer_notify_enter(seat, surface, sx, sy);
+    }
+
+    wlr_seat_pointer_notify_motion(seat, time, sx, sy);
 }

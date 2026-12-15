@@ -2,12 +2,18 @@
 
 #include <cstdarg>
 
-enum class LogLevel { DEBUG, INFO, WARN, ERROR, CRITICAL };
+enum class LogLevel {
+    DEBUG,
+    INFO,
+    WARN,
+    ERROR,
+    CRITICAL
+};
 
 class Logger {
   public:
     static void        log(LogLevel level, const char* fmt, ...);
-    static void        verboseLogMessage(LogLevel level, const char* fmt, va_list args);
+    static void        logMessage(LogLevel level, const char* fmt, va_list args);
 
     static bool        useColor();
 
