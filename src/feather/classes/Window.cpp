@@ -4,47 +4,47 @@
 #include "../Feather.hpp"
 #include "../misc/Misc.hpp"
 
-void Window::init(wlr_xdg_toplevel* xdgToplevel) {
-    m_xdgToplevel           = xdgToplevel;
-    m_sceneTree             = wlr_scene_xdg_surface_create(&g_Feather->m_scene->tree, xdgToplevel->base);
+Window::Window(wlr_xdg_toplevel* toplevel) {
+    m_toplevel = toplevel;
 
-    m_sceneTree->node.data  = this;
-    xdgToplevel->base->data = m_sceneTree;
-
-    m_map.connect(&xdgToplevel->base->surface->events.map, this, &Window::onMap);
-    m_unmap.connect(&xdgToplevel->base->surface->events.unmap, this, &Window::onUnmap);
-    m_commit.connect(&xdgToplevel->base->surface->events.commit, this, &Window::onCommit);
-    m_destroy.connect(&xdgToplevel->events.destroy, this, &Window::onDestroy);
-    m_requestMove.connect(&xdgToplevel->events.request_move, this, &Window::onRequestMove);
-    m_requestResize.connect(&xdgToplevel->events.request_resize, this, &Window::onRequestResize);
-    m_requestMaximize.connect(&xdgToplevel->events.request_maximize, this, &Window::onRequestMaximize);
-    m_requestFullscreen.connect(&xdgToplevel->events.request_fullscreen, this, &Window::onRequestFullscreen);
+    m_map.connect(&toplevel->base->surface->events.map, this, &Window::map);
+    m_unmap.connect(&toplevel->base->surface->events.unmap, this, &Window::unmap);
+    m_commit.connect(&toplevel->base->surface->events.commit, this, &Window::commit);
+    m_destroy.connect(&toplevel->events.destroy, this, &Window::destroy);
+    m_requestMove.connect(&toplevel->events.request_move, this, &Window::requestMove);
+    m_requestResize.connect(&toplevel->events.request_resize, this, &Window::requestResize);
+    m_requestMaximize.connect(&toplevel->events.request_maximize, this, &Window::requestMaximize);
+    m_requestFullscreen.connect(&toplevel->events.request_fullscreen, this, &Window::requestFullscreen);
 }
 
-void Window::onMap(void* owner, void*) {
+void Window::map(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     Logger::log(LogLevel::DEBUG, "Window map");
+
+    window->m_mapped = true;
 
     g_Feather->m_LayoutManager->tile();
     g_Feather->focusWindow(window);
 }
 
-void Window::onUnmap(void* owner, void*) {
-    Window* window = static_cast<Window*>(owner);
+void Window::unmap(void* owner, void*) {
+    Window* window   = static_cast<Window*>(owner);
+
+    window->m_mapped = false;
 
     Logger::log(LogLevel::DEBUG, "Window unmap");
 }
 
-void Window::onCommit(void* owner, void*) {
+void Window::commit(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
-    if (window->m_xdgToplevel->base->initial_commit) {
-        wlr_xdg_toplevel_set_size(window->m_xdgToplevel, 0, 0);
+    if (window->m_toplevel->base->initial_commit) {
+        wlr_xdg_toplevel_set_size(window->m_toplevel, 0, 0);
     }
 }
 
-void Window::onDestroy(void* owner, void*) {
+void Window::destroy(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
     window->m_map.disconnect();
@@ -67,28 +67,28 @@ void Window::onDestroy(void* owner, void*) {
     g_Feather->m_LayoutManager->tile();
 }
 
-void Window::onRequestMove(void* owner, void*) {
+void Window::requestMove(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 }
 
-void Window::onRequestResize(void* owner, void* data) {
+void Window::requestResize(void* owner, void* data) {
     Window*                        window = static_cast<Window*>(owner);
 
     wlr_xdg_toplevel_resize_event* event  = static_cast<wlr_xdg_toplevel_resize_event*>(data);
 }
 
-void Window::onRequestMaximize(void* owner, void*) {
+void Window::requestMaximize(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
-    if (window->m_xdgToplevel->base->initialized) {
-        wlr_xdg_surface_schedule_configure(window->m_xdgToplevel->base);
+    if (window->xdgSurface()->initialized) {
+        wlr_xdg_surface_schedule_configure(window->xdgSurface());
     }
 }
 
-void Window::onRequestFullscreen(void* owner, void*) {
+void Window::requestFullscreen(void* owner, void*) {
     Window* window = static_cast<Window*>(owner);
 
-    if (window->m_xdgToplevel->base->initialized) {
-        wlr_xdg_surface_schedule_configure(window->m_xdgToplevel->base);
+    if (window->xdgSurface()->initialized) {
+        wlr_xdg_surface_schedule_configure(window->xdgSurface());
     }
 }

@@ -25,8 +25,7 @@ class InputManager {
 
     // ----------------------------------------------------
 
-    void                                   clearVecs();
-    void                                   destroyKeyboardGroup();
+    void                                   clear();
 
     void                                   newKeyboard(wlr_input_device* device);
     void                                   newPointer(wlr_input_device* device);
